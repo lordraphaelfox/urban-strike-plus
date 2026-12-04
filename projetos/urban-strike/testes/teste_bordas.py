@@ -46,6 +46,7 @@ def campanha(rom, camp, plus=False):
             md.run(60, "UP")
         for canto in CANTOS_TELA:
             md.run(160, *canto)
+            us.quadro_pronto(md)
             x, y = s16(md.r16(mx)), md.r16(my)
             xs.add(x)
             if not (8 - b <= x <= larg + b - 8 and 8 <= y <= alt - 8):

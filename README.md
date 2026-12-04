@@ -2,7 +2,7 @@
 
 **English** | [Português](README.pt-BR.md)
 
-A mod for Urban Strike on the Mega Drive / Genesis, with 2 players, widescreen, saves and a campaign with more enemies. Version 0.9.1 beta.
+A mod for Urban Strike on the Mega Drive / Genesis, with 2 players, widescreen, saves and a campaign with more enemies. Version 0.9.2 beta.
 
 ![Title screen with PLUS next to STRIKE](imagens/abertura.png)
 
@@ -25,6 +25,7 @@ The file is 25 KB and holds only the changes. To play, you need your own Urban S
 - **Widescreen.** The picture goes from 320 to 400 pixels wide. You see more of the map, and nothing is stretched.
 - **Saves.** There are 3 slots. The game saves when you land at a landing zone or at the base, and passwords are gone.
 - **Free landing.** You can land at a landing zone with nobody on board. Landing at the base refills everything.
+- **6 buttons.** The 6-button controller is on from the start. With it, the helicopter only lands when you press Y.
 - **Co-pilots.** You can start a new game with any of them. In the original, three are locked.
 - **NEW+.** Hawaii with 291 extra enemies: 251 on the map and 40 reinforcements, who come out of destroyed buildings. To keep up, the helicopter carries 180 rockets instead of 60, 18 missiles instead of 9, and burns a third of the fuel.
 
@@ -70,6 +71,19 @@ I play on [RetroArch](https://www.retroarch.com/) with the **Genesis Plus GX Wid
 
 On the regular core the picture is 4:3, and the second player's crosshair can go up to 40 pixels off screen.
 
+### The buttons
+
+| | 6-button controller | 3-button controller |
+|---|---|---|
+| A | Hellfire | Hellfire (tap), strafe (hold) |
+| B | Hydra | Hydra |
+| C | machine gun | machine gun |
+| X | strafe (hold) | |
+| Y | land | |
+| Z | drop the winch cargo | |
+
+Stop the helicopter over the landing spot and wait for PRESS Y TO LAND. With 3 buttons it lands by itself, and tapping A drops the cargo.
+
 ### Turning on 2 players
 
 In the menu, press **B** to enter the co-pilot room and pick Steve, to the right of the door. The on-foot stages are skipped in this mode.
@@ -84,7 +98,7 @@ In the menu, press **B** to enter the co-pilot room and pick Steve, to the right
 | C | strafe (hold) | machine gun |
 | START | pause | pause |
 
-With cargo on the winch, tapping A, B or C on player 1's controller drops it.
+With cargo on the winch, tapping A, B or C on player 1's controller drops it. On a 6-button controller, player 1's X, Y and Z work the same as in a 1-player game.
 
 ### Playing NEW+
 

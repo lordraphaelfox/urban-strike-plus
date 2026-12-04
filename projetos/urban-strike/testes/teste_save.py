@@ -71,7 +71,7 @@ def para_no_pad(md, x, y):
         if md.r16(0xFF12FC) >= 0x32:
             return
         pos_na(md, x, y)
-        md.run(10)
+        md.run(10, "Y")                         # com 6 botões o pouso é no Y
     raise AssertionError("não pousou")
 
 
@@ -202,7 +202,7 @@ def caso_base(rom, dois):
     for _ in range(60):
         if md.r16(0xFF12FC) == 0x26:
             break
-        pos_na(md, x, y); md.run(10)
+        pos_na(md, x, y); md.run(10, "Y")
     assert espera_salvar(md), "não salvou na base"
     cheio = cargas()
     assert cheio == (100, 1000, 60, 9, 1000, 1000), f"não encheu: {cheio}"

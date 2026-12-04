@@ -2,7 +2,7 @@
 
 [English](README.md) | **Português**
 
-Mod do Urban Strike de Mega Drive com 2 jogadores, widescreen, save e uma campanha com mais inimigos. Versão 0.9.1 beta.
+Mod do Urban Strike de Mega Drive com 2 jogadores, widescreen, save e uma campanha com mais inimigos. Versão 0.9.2 beta.
 
 ![Abertura do jogo com o PLUS ao lado de STRIKE](imagens/abertura.png)
 
@@ -25,6 +25,7 @@ O arquivo tem 25 KB e traz só as mudanças. Para jogar você precisa da sua pr�
 - **Widescreen.** A imagem passa de 320 para 400 pixels de largura. É mais mapa na tela, sem esticar nada.
 - **Save.** São 3 slots. O jogo salva quando você pousa num ponto de resgate ou na base, e a senha saiu.
 - **Pouso livre.** Dá para pousar nos pontos de resgate sem ninguém a bordo. Pousar na base reabastece tudo.
+- **6 botões.** O controle de 6 já vem ligado. Com ele, o helicóptero só pousa quando você aperta Y.
 - **Copilotos.** Dá para começar um jogo novo com qualquer um deles. No original, três ficam bloqueados.
 - **NEW+.** A Hawaii com 291 inimigos a mais: 251 no mapa e 40 de reforço, que saem dos prédios destruídos. Para aguentar, o helicóptero leva 180 foguetes em vez de 60, 18 mísseis em vez de 9 e gasta um terço do combustível.
 
@@ -70,6 +71,19 @@ Eu jogo no [RetroArch](https://www.retroarch.com/) com o núcleo **Genesis Plus 
 
 No núcleo comum a imagem fica em 4:3 e a mira do segundo jogador pode sair até 40 pixels da tela.
 
+### Os botões
+
+| | Controle de 6 botões | Controle de 3 botões |
+|---|---|---|
+| A | Hellfire | Hellfire (toque), anda de lado (segure) |
+| B | Hydra | Hydra |
+| C | metralhadora | metralhadora |
+| X | anda de lado (segure) | |
+| Y | pousa | |
+| Z | solta a carga do guincho | |
+
+Pare o helicóptero em cima do ponto de pouso e espere o aviso PRESS Y TO LAND. Com 3 botões ele pousa sozinho, e um toque no A solta a carga.
+
 ### Para ligar os 2 jogadores
 
 No menu, aperte **B** para entrar na sala dos copilotos e escolha o Steve, à direita da porta. Nesse modo as fases a pé são puladas.
@@ -84,7 +98,7 @@ No menu, aperte **B** para entrar na sala dos copilotos e escolha o Steve, à di
 | C | anda de lado (segure) | metralhadora |
 | START | pausa | pausa |
 
-Com uma carga no guincho, um toque em A, B ou C do jogador 1 solta a carga.
+Com uma carga no guincho, um toque em A, B ou C do jogador 1 solta a carga. No controle de 6 botões, o X, o Y e o Z dele fazem o mesmo que no jogo de 1 jogador.
 
 ### Para jogar o NEW+
 

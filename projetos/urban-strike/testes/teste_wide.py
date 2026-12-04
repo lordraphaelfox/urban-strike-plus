@@ -50,7 +50,7 @@ def campanha(rom, camp):
                 md.w16(pos, x)
             md.w16(obj + 0x32, 0x7000)
             md.run(1)
-            if not us.voando(md):
+            if not us.voando(md) or md.r8(us.SUBTELA) & 1:     # lógica no meio do quadro
                 continue
             for cam, jan in ((0xFF1374, 0xFF1344), (0xFF13CC, 0xFF139C)):
                 c, j = s16(md.r16(cam)), s16(md.r16(jan))

@@ -47,6 +47,10 @@ R_PVER          equ $1A             ; .w NEW+: versão dos dados (o pouso aponta
         hookjmp $1079E, ZonaComum, 10       ; move.w ($FF555A).l,d0 / ble $10846
         hookjmp $10664, ZonaB, 10           ; tst.w ($FF5556).l / beq $10846
         hookjmp $106AC, Zona10, 10          ; tst.w ($FF5558).l / beq $10846
+        hookjmp $106F4, ZonaTroca, 8        ; troca de aeronave: bset #3,($FF5072).l
+        hookjmp $1072E, Zona7, 8            ; move.w #1,($FF1308).l
+        hookjmp $5E60, BaseY, 8             ; pouso na base: bset #1,($FF12FB).l
+        hook    $1184, MensagemNova, 10     ; barra de mensagem: move.l #-$78,($FF12E4).l
         hook    $6E7A, LacoPrincipal, 8     ; laço principal: bclr #5,($FF12FA).l
         hookjmp $747A, FimCampanha, 12      ; cmpi.w #2,($FF1112).l / bne $702E
         hookjmp $7386, EntradaFase, 8       ; começo da fase: bsr $9FC2 / bra $73A4
@@ -92,13 +96,77 @@ GUINCHO_PARADO  equ $1084A-$1043E           ; jmp (pc,d1.w) de $1043C: cai no rt
 ZonaComum:
         move.w  ($FF555A).l,d0
         ble     PousoVazio
+        bsr     QuerPousar
+        beq     NaoPousa
+        move.w  ($FF555A).l,d0
         jmp     ($107A8).l
 ZonaB:  tst.w   ($FF5556).l
         beq     PousoVazio
+        bsr     QuerPousar
+        beq     NaoPousa
         jmp     ($1066E).l
 Zona10: tst.w   ($FF5558).l
         beq     PousoVazio
+        bsr     QuerPousar
+        beq     NaoPousa
         jmp     ($106B6).l
+ZonaTroca:
+        bsr     QuerPousar
+        beq     NaoPousa
+        bset    #3,($FF5072).l
+        jmp     ($106FC).l
+Zona7:  bsr     QuerPousar
+        beq     NaoPousa
+        move.w  #1,($FF1308).l
+        jmp     ($10736).l
+NaoPousa:
+        jmp     ($10846).l
+BaseY:  bsr     QuerPousar
+        beq     .nao
+        bset    #1,($FF12FB).l
+        jmp     ($5E68).l
+.nao:   jmp     ($5AA2).l
+
+; NE = o pouso é com o Y: 6 botões, fora da demonstração e no helicóptero.
+PousoComY:
+        cmpi.w  #$2E,(v_modoJogo).l
+        bne     Seis
+        rts
+
+; O jogo pousaria agora. NE = pousar. Com 6 botões espera o Y e mostra o aviso.
+QuerPousar:
+        bsr     PousoComY
+        beq     .sim
+        cmpi.w  #$A,($FF12FC).l             ; só voando
+        blo     .nao
+        cmpi.w  #$22,($FF12FC).l
+        bhi     .nao
+        btst    #0,(v_pad1).l               ; bit 8 = Y
+        bne     .fim
+        cmpi.l  #-1000,($FF12E4).l          ; barra escondida
+        blt     .mostra
+        tst.b   (v_msgPouso).l
+        bne     .segura
+        tst.l   ($FF1118).l                 ; missão perdida: o jogo repete a mensagem dele sem
+        beq     .nao                        ; parar; senão, espera a mensagem de outro acabar
+.mostra:
+        move.l  d0,-(sp)
+        move.l  #TxPouso,d0
+        jsr     ($11B8).l
+        move.l  (sp)+,d0
+        move.b  #1,(v_msgPouso).l
+.segura:
+        move.l  #-20,($FF12E4).l            ; some logo depois de sair dali
+.nao:   ori     #4,ccr
+        rts
+.sim:   andi    #$FB,ccr
+.fim:   rts
+
+MensagemNova:
+        clr.b   (v_msgPouso).l
+        move.l  #-$78,($FF12E4).l
+        rts
+
 PousoVazio:
         cmpi.w  #$A,($FF12FC).l             ; só voando ($A-$22); $26 em diante já é pouso
         blo     .nao
@@ -110,7 +178,12 @@ PousoVazio:
         bne     .nao
         tst.l   ($FF1118).l                 ; missão perdida: não salvaria
         bne     .nao
-        move.w  ($FF2EFA).l,d0
+        bsr     PousoComY
+        beq     .tempo
+        bsr     QuerPousar
+        beq     .nao
+        bra     .pousa
+.tempo: move.w  ($FF2EFA).l,d0
         move.w  d0,d1
         sub.w   (v_pzUlt).l,d1
         move.w  d0,(v_pzUlt).l
@@ -120,7 +193,7 @@ PousoVazio:
 .conta: sub.w   (v_pzIni).l,d0
         cmpi.w  #PV_QUADROS,d0
         blo     .nao
-        addq.w  #4,($FF50A0).l              ; como em $107D0-$10804
+.pousa: addq.w  #4,($FF50A0).l              ; como em $107D0-$10804
         clr.w   ($FF131A).l
         clr.l   ($FF5074).l
         bset    #1,($FF12FB).l
@@ -411,7 +484,9 @@ VoltaPouso:
         move.b  (v_slot).l,d0
         bsr     DadosD0
         movea.l a1,a0
+        move.l  ($FF10B4).l,-(sp)           ; 3/6 botões: vale a opção de agora, não a do save
         bsr     Descomprime
+        move.l  (sp)+,($FF10B4).l
         bsr     NpPoePonteiros
         bsr     MarcaLugar
         move.l  ($FF2F02).l,-(sp)           ; daqui em diante, como $6DD8 (pausa), sem
@@ -900,6 +975,7 @@ EsperaTecla:
         rts
 
 TxSalvo:    dc.b "GAME SAVED", 0
+TxPouso:    dc.b "PRESS Y TO LAND", 0
 TxNum:      dc.b "1",0,"2",0,"3",0
 TxJog:      dc.b "1P ",0,"2P ",0
 TxSemJog:   dc.b "   ",0

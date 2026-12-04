@@ -46,7 +46,7 @@ v_miraCamY      ds.w 1
 v_miraQuadro    ds.l 1              ; v_quadros da última atualização (mira visível)
 v_linha         ds.b 1              ; linha selecionada na pergunta da derrota
 v_alturaBuf     ds.b 1              ; altura do terreno sob o alvo (escrita por $CE40)
-v_ocioso        ds.w 1              ; quadros sem tecla na tela dos slots
+v_ocioso        ds.w 1              ; quadros sem tecla na tela dos slots; em voo, v_msgPouso
 v_alvo          ds.w 6              ; alvo falso para MedeAlvo: X, 0, Y, 0, Z (terreno), 1
 v_p1ant         ds.b 1              ; A/B/C do controle 1 no quadro anterior (largar carga)
 v_fimVolatil:
@@ -71,15 +71,30 @@ v_menuPlus      ds.b 1              ; menu em NEW: 1 = NEW+
 v_npVez         ds.b 1              ; próximo bloco de inimigos que NpVolta olha
 v_fimSave:
         dephase
+v_msgPouso      equ v_ocioso        ; .b 1 = a barra de mensagem mostra o aviso de pouso
 
 ; ------------------------------------------------------------------ ganchos
-        hook    $9C2A, LePadsMod, 6         ; AtualizaPad: move.b d0,(v_pad1+1).l
+        hookjmp $9BF8, LePadsMod, 56        ; AtualizaPad: leitura do controle 1 (3 ou 6 botões)
+        hook    $9C84, Seis, 6              ; TrataBotoesEspeciais: tst.l ($FF10B4).l
+        hook    $9CB2, Seis, 6              ; idem
         hook    $64C2, EntradaVoo, 6        ; EntradaJogo: move.w d0,(v_pad1).l
         hookjmp $F8E0, AlvoMira, 10         ; DisparaArma: movea.l 8(a3),a5 / cmpa.l #0,a5
         hookjmp $6DB0, FimSprites, 8        ; MontaSprites: subi.w #1,(v_numSprites).l
         hookjmp $F9D0, FimDisparo, 8        ; DisparaArma: bsr $F3BC / movem.l (sp)+,...
         hookjmp $6E98, Pausa, 12            ; laço principal: btst #7,(v_pad1+1).l / beq $6EA8
         hookjmp $702E, PulaAPe, 10          ; laço de campanhas: movea.l (a1,d1.w),a2 / move.l a2,($FF4542).l
+
+        ; Controle de 6 botões como padrão. O header original só declara o de 3 ("J") e o
+        ; emulador em modo automático entregava um de 3: o OPTIONS recusava "6 BUTTON".
+        remendo $190, 2
+        dc.b    "J6"
+        fimremendo
+        remendo $18FA, 10                   ; opções padrão: JOYSTICK = 6 BUTTON
+        move.l  #1,($FF10B4).l
+        fimremendo
+        remendo $1F16, 2                    ; sair do OPTIONS: beq -> bra (não recusa; com
+        dc.w    $6000                       ; controle de 3 o jogo lê como 3)
+        fimremendo
 
         novo
 
@@ -143,9 +158,50 @@ IniciaVolateis:
         movea.l (sp)+,a0
         rts
 
-; AtualizaPad ($9C2A). D0 = controle 1 já mascarado. Lê o controle 2 e faz o
-; START dele valer como START (pausa / começar).
+; NE = jogar com 6 botões: opção ligada, controle de 6 na porta 1 ($FF46EF = 0 na
+; última leitura) e fora da demonstração (gravada com 3 botões).
+Seis:   btst    #0,(v_demo).l
+        bne     .nao
+        tst.b   ($FF46EF).l
+        bne     .nao
+        tst.l   ($FF10B4).l
+        rts
+.nao:   ori     #4,ccr                      ; Z=1
+        rts
+
+; AtualizaPad ($9BF8-$9C2F). Lê o controle 1 e, no 2P, o 2. D0 = SACBRLDU e, com 6
+; botões, MXZY nos bits 11-8.
 LePadsMod:
+        tst.l   ($FF10B4).l
+        beq     .tres
+        jsr     ($9A32).l                   ; leitura de 6 botões
+        tst.b   ($FF46EF).l
+        bne     .byte                       ; o controle é de 3: X/Y/Z seriam lixo
+        move.w  d1,-(sp)
+        move.b  ($FF46F6).l,d1
+        lsl.w   #8,d1
+        or.w    d1,d0
+        and.w   ($FF46E8).l,d0
+        move.w  d0,d1                       ; troca Y e Z: bit 9 = Z (o jogo larga a carga),
+        lsr.w   #1,d1                       ; bit 8 = Y (pousar, do mod)
+        eor.w   d0,d1
+        btst    #8,d1
+        beq     .iguais
+        eori.w  #$300,d0
+.iguais:
+        move.w  (sp)+,d1
+        bsr     LePad2P
+        move.w  d0,(v_pad1).l
+        jmp     ($9C30).l
+.tres:  jsr     (LePad1).l
+.byte:  and.b   ($FF46E9).l,d0
+        bsr     LePad2P
+        move.b  d0,(v_pad1+1).l
+        jmp     ($9C30).l
+
+; D0 = controle 1 já mascarado. Lê o controle 2 e faz o START dele valer como START
+; (pausa / começar).
+LePad2P:
         tst.b   (v_2p).l                    ; caminho rápido do 1P
         beq     .grava
         bsr     Modo2P
@@ -170,7 +226,6 @@ LePadsMod:
         beq   .grava
         bset    #7,d0
 .grava:
-        move.b  d0,(v_pad1+1).l
         rts
 
 ; EntradaJogo ($64C2). D0 = controle já tratado (bits 0-7 do pad, 9 = ação
@@ -184,7 +239,13 @@ EntradaVoo:
         movem.l d1-d3,-(sp)
         moveq   #0,d2
         move.b  (v_pad1+1).l,d2             ; controle 1 cru
-        andi.w  #$008F,d0                   ; fica só direcional + START do P1
+        move.w  d0,d1
+        andi.w  #$058F,d0                   ; fica direcional, START, strafe (X) e pouso (Y) do P1
+        bsr     Seis
+        beq     .semZ
+        andi.w  #$0200,d1                   ; e o Z, que larga a carga
+        or.w    d1,d0
+.semZ:
         andi.b  #$70,d2                     ; P1 segurando A, B ou C?
         move.b  (v_p1ant).l,d1
         move.b  d2,(v_p1ant).l

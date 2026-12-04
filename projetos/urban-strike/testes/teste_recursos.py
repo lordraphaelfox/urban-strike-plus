@@ -24,7 +24,7 @@ def caso(rom, plus):
     for _ in range(60):
         if md.r16(0xFF12FC) == 0x26:
             break
-        ts.pos_na(md, x, y); md.run(10)
+        ts.pos_na(md, x, y); md.run(10, "Y")
     assert ts.espera_salvar(md), "não pousou na base"
     mun = [md.r16(a + 0x12) for a in armas]
     assert mun == quer, f"recarga {mun}"

@@ -82,8 +82,11 @@ $FF13F0-$FF189F** (at least from $FF184A on), where the mod kept variables; they
 
 ## Controls and screens
 
-- It is a **3-button** game; with a 6-button pad the menu didn't respond in the tests, which use
-  `MD(rom, pad=3)` (see the diary for the later 6-button check).
+- **The 6-button controller is the mod's default** (`LePadsMod` and `Seis` in `main.asm`, test `teste_seis_botoes.py`). The
+  game already had the option (OPTIONS, JOYSTICK), but the header only declared `J` (3 buttons): an emulator on automatic
+  plugged in a 3-button pad and OPTIONS refused "6 BUTTON" (`$FF46EF` ≠ 0). The header now says `J6`, and with a 3-button pad
+  the game reads 3 buttons by itself. **X = strafe, Z = drops the winch cargo, Y = lands**; A is only Hellfire. `LePadsMod` swaps
+  Y and Z (in the original, Y dropped the cargo). `US_PAD=6` runs the tests with 6 buttons. The demo was recorded with 3 and is still read that way.
 - A button only counts if held for **~6 frames** (START in the menu needs 4 in a row: loop at $20EA).
 - Default mapping (set in OPTIONS): **A = Hellfire** (short tap, <16 frames) **and strafe** (held),
   **B = Hydra**, **C = machine gun**. A does both because `v_bitArma3` and `v_bitStrafe` point to the same bit.
@@ -109,7 +112,8 @@ $FF13F0-$FF189F** (at least from $FF184A on), where the mod kept variables; they
 | $FF46EB | b | `v_toqueArma`: weapon 3 bit = short tap pending | `TrataBotoesEspeciais` $9C50 |
 | $FF46FA | l | frames the weapon 3 button has been held | same |
 | $FF1020/22/24/26 | w | button bit for weapons 1, 2, 3 and strafe (default 5, 4, 6, 6) | `ControlesVoo` $6554 |
-| $FF10B4 | l | ≠0 = 6-button reading | `AtualizaPad` |
+| $FF10B4 | l | JOYSTICK option: 0 = 3, 1 = 6 buttons (mod default) | `AtualizaPad` |
+| $FF46EF | b | 0 = 6-button pad detected on the last 6-button read | $9A32 |
 | $FF1056 | b | `v_demo`: bit 0 = demo running | menu $20AE |
 | $FF1328 | w | `v_modoJogo`: character type (6 = Comanche; $2E = on foot) | `ControlesVoo` moves differently with $2E |
 | $FF1372 | w | `v_camY`: Y scroll (plane B) | `FUN_9376` writes to VSRAM |
@@ -188,8 +192,7 @@ sum compensation.
   chaos from boot, 1P x original on all 10 campaigns, ending). Fixed: mod variables zeroed by the aircraft switch
   (moved to $FFFB84); a missing controller 2 read as "everything pressed" froze the new screen (now ignored);
   crosshair blinked for 1 frame when the game lagged (8-frame tolerance). The full set passes in ~53 s.
-- 6-button pad (2026-12-02): mod and original work the same as with 3 buttons on Genesis Plus GX (teste_2p and
-  teste_transicoes pass with pad=6). X/Y/Z/MODE do nothing.
+- 6-button pad (2026-12-04): mod default, see the controls section. The 2026-12-02 note ("X/Y/Z do nothing") was for the 3 BUTTON option.
 
 ### 5. Winch and reported crash (2026-12-02, night)
 
@@ -253,6 +256,10 @@ Code in `patch/save.asm`; slot screen in `TelaSlots` (`menu.asm`). Test: `testes
   (128 units to rearm; `LacoPrincipal` checks). It replaces the give-ups at `$1079E`, `$10664` and `$106AC`, with `$FF131A` = 0. The winch
   (`$FF5084`) stays at `$40C`, an inert state: the normal `$E` would call `$4FB2`, which completes the point's objective with nobody
   getting off. Doesn't apply in the demo or with the mission lost.
+- **Landing with Y** (6 buttons; `QuerPousar` in `save.asm`, test `teste_pouso_y.py`): where the game would land by itself
+  (helicopter still and in range), the bar shows PRESS Y TO LAND and it only goes down with Y. Entry points: base `$5E60`;
+  landing zones `$1079E`/`$10664`/`$106AC`, helicopter switch `$106F4`, type 7 `$1072E`. Still automatic with 3 buttons, in the
+  demo and on foot. The bar (`$11B8`) lasts while `$FF12E4` < 0; `v_msgPouso` shares its byte with `v_ocioso` (mod RAM is full).
 - **Landing at the base** (states `$26`/`$2A`) also saves: with the mission neither won (`$FF12FE`) nor lost (`$FF1118`), the game returns to
   state `$6`, landed until the player takes off (`$5EFE`, hook `PousoBase`). The mod fills fuel, ammo (`$ECBA`) and armor before
   saving, like the crates (`$FB04`-`$FB3E`).

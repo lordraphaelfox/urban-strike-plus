@@ -1,4 +1,5 @@
 """Apoio aos testes do Urban Strike: endereços de RAM e roteiro até o voo."""
+import os
 import sys
 from pathlib import Path
 
@@ -28,6 +29,15 @@ def simbolo(nome: str) -> int:
     return int(m.group(1), 16)
 
 
+def quadro_pronto(md):
+    """Avança até um quadro em que a lógica terminou: no meio dela, posições ainda não
+    limitadas (mira, câmera) são lidas como erro."""
+    for _ in range(10):
+        if not md.r8(SUBTELA) & 1:
+            return
+        md.run(1)
+
+
 def no_menu(md) -> bool:
     return md.r16(TELA_MENU) == 1
 
@@ -44,7 +54,7 @@ NUCLEO_WIDE = RAIZ / "ferramentas/bin/libretro/wide/genesis_plus_gx_wide_libretr
 def abrir(rom=None, wide=False) -> MD:
     rom = rom or (sys.argv[1] if len(sys.argv) > 1 else ROM_MOD)
     extra = {"nucleo": NUCLEO_WIDE} if wide else {}
-    return MD(rom, pad=3, **extra)   # o jogo é de 3 botões
+    return MD(rom, pad=int(os.environ.get("US_PAD", 3)), **extra)   # US_PAD=6: bateria com 6 botões
 
 
 def apertar(md: MD, botao="START", frames=8, depois=40):

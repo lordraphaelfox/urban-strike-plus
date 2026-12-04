@@ -24,7 +24,8 @@ Linha de comando:
 Botões: UP DOWN LEFT RIGHT A B C X Y Z START MODE. Controle 2: prefixo "2:"
 (md.run(10, "RIGHT", "2:A") = P1 à direita e P2 no A ao mesmo tempo).
 Controle: MD(rom, pad=3) para 3 botões (alguns jogos, como os da EA, se
-confundem com o de 6); o padrão (pad=6) é o de 6 botões.
+confundem com o de 6); o padrão (pad=6) é o de 6 botões; pad=0 é o automático do
+emulador, que escolhe pelo header da ROM ($190: "J" = 3, "J6" = 6).
 """
 from __future__ import annotations
 
@@ -164,7 +165,7 @@ class MD:
         if not ok:
             raise RuntimeError("O núcleo recusou a ROM")
         for porta in (0, 1):
-            L.retro_set_controller_port_device(porta, PAD3 if pad == 3 else PAD6)
+            L.retro_set_controller_port_device(porta, {3: PAD3, 0: DEVICE_JOYPAD}.get(pad, PAD6))
         av = AVInfo()
         L.retro_get_system_av_info(C.byref(av))
         self.fps = av.timing.fps
@@ -442,7 +443,7 @@ def main(argv=None):
     s = p.add_subparsers(dest="cmd", required=True)
     x = s.add_parser("run", help="roda a ROM headless")
     x.add_argument("rom")
-    x.add_argument("--pad", type=int, default=6, choices=(3, 6), help="controle de 3 ou 6 botões")
+    x.add_argument("--pad", type=int, default=6, choices=(0, 3, 6), help="controle de 3 ou 6 botões; 0 = automático, pelo header da ROM")
     x.add_argument("--frames", type=int, default=600)
     x.add_argument("--input", help='ex.: "START@300:5,A+B@400:10"')
     x.add_argument("--shot", help="PNG da tela no fim")

@@ -86,8 +86,13 @@ guardava variáveis: por isso elas foram para $FFFB84.
 
 ## Controles e telas
 
-- O jogo é de **3 botões**; num controle de 6 o menu não responde (testes usam
-  `MD(rom, pad=3)`).
+- **Controle de 6 botões é o padrão do mod** (`LePadsMod`, `Seis` no `main.asm`; teste
+  `teste_seis_botoes.py`). O jogo já tinha a opção (OPTIONS, JOYSTICK), mas o header só declarava
+  `J` (3 botões): emulador em automático entregava um de 3 e o OPTIONS recusava "6 BUTTON"
+  (`$FF46EF` ≠ 0). Agora o header diz `J6` e, com controle de 3 na porta, o jogo lê como 3 sozinho.
+  Em 6 botões: **X = strafe, Z = larga a carga do guincho, Y = pousa**; o A fica só com o Hellfire (o `LePadsMod`
+  troca Y e Z: no jogo original o Y é que largava). Bateria com 6
+  botões: `US_PAD=6`. A demonstração foi gravada com 3 e continua lida assim.
 - Botão só conta se ficar **~6 quadros apertado** (o START do menu exige 4
   quadros contínuos: laço em $20EA).
 - Mapeamento padrão (configurável em OPTIONS): **A = Hellfire** (toque curto,
@@ -119,7 +124,8 @@ guardava variáveis: por isso elas foram para $FFFB84.
 | $FF46EB | b | `v_toqueArma`: bit da arma 3 = toque curto pendente | `TrataBotoesEspeciais` $9C50 |
 | $FF46FA | l | quadros com o botão da arma 3 segurado | idem |
 | $FF1020/22/24/26 | w | bit do botão de arma 1, 2, 3 e strafe (padrão 5, 4, 6, 6) | `ControlesVoo` $6554 |
-| $FF10B4 | l | ≠0 = leitura de controle de 6 botões | `AtualizaPad` |
+| $FF10B4 | l | opção JOYSTICK: 0 = 3, 1 = 6 botões (padrão do mod) | `AtualizaPad` |
+| $FF46EF | b | 0 = controle de 6 detectado na última leitura de 6 | $9A32 |
 | $FF1056 | b | `v_demo`: bit 0 = demonstração rodando | menu $20AE |
 | $FF1328 | w | `v_modoJogo`: tipo do personagem (6 = Comanche; $2E = a pé, **não verificado em jogo**) | `ControlesVoo` usa outro movimento com $2E |
 | $FF1372 | w | `v_camY`: scroll Y (plano B) | `FUN_9376` grava no VSRAM |
@@ -207,7 +213,7 @@ A ROM está cheia até $1FFFFF; o código novo vai em $200000+ (expansão).
   mapa da Baja), mira presente em 99,9% das amostras; transições, game over e
   senha corretos.
 
-- Controle de 6 botões (02/12/2026): mod e original funcionam igual ao de 3 no Genesis Plus GX (teste_2p e teste_transicoes passam com pad=6). X/Y/Z/MODE não fazem nada.
+- Controle de 6 botões (04/12/2026): padrão do mod; ver "Controles e telas". A nota de 02/12 ("X/Y/Z não fazem nada") valia para a opção em 3 BUTTON.
 
 ### 5. Guincho e crash relatado (02/12/2026, noite)
 
@@ -291,6 +297,11 @@ Código em `patch/save.asm`; tela dos slots em `TelaSlots` (`menu.asm`). Teste: 
   `$106AC`, com `$FF131A` = 0. O guincho (`$FF5084`) fica em `$40C`, um estado inerte:
   o `$E` normal chamaria `$4FB2`, que cumpre o objetivo do ponto sem ninguém descer.
   Não vale na demonstração nem com a missão perdida.
+- **Pouso com o Y** (6 botões, pedido de 04/12/2026; `QuerPousar` em `save.asm`, teste `teste_pouso_y.py`):
+  onde o jogo pousaria sozinho (helicóptero parado no alcance), a barra mostra PRESS Y TO LAND e ele só
+  desce com o Y. Entradas: base `$5E60`; landing zones `$1079E`/`$10664`/`$106AC`, troca de aeronave
+  `$106F4` e tipo 7 `$1072E`. Com 3 botões, na demonstração e a pé continua automático. A barra
+  (`$11B8`) dura enquanto `$FF12E4` < 0; `v_msgPouso` divide o byte com `v_ocioso` (RAM do mod cheia).
 - **Pousar na base** (estados `$26`/`$2A`) também salva: com a missão nem ganha
   (`$FF12FE`) nem perdida (`$FF1118`), o jogo volta ao estado `$6`, pousado até o jogador decolar (`$5EFE`, gancho `PousoBase`).
   O mod enche combustível, munição (`$ECBA`) e blindagem antes de salvar, como as caixas (`$FB04`-`$FB3E`).

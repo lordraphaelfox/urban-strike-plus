@@ -66,6 +66,8 @@ def main():
     for k in range(400):
         antes = ponto_mira(md)
         md.run(1, "UP")
+        if md.r8(us.SUBTELA) & 1:               # lógica no meio: mira ainda não limitada
+            continue
         x, y = s16(md.r16(V_MIRAX)), s16(md.r16(V_MIRAY))
         agora = ponto_mira(md)
         assert 8 - b <= x <= 312 + b and 8 <= y <= 216, f"mira fora da tela: {x},{y}"
