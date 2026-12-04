@@ -1,0 +1,32 @@
+name: Bug / Defeito
+description: Something went wrong in the game / Algo deu errado no jogo
+labels: [bug]
+body:
+  - type: input
+    id: emulator
+    attributes:
+      label: Emulator and core / Emulador e núcleo
+      placeholder: RetroArch, Genesis Plus GX Wide
+    validations:
+      required: true
+  - type: input
+    id: stage
+    attributes:
+      label: Stage / Fase
+      placeholder: Hawaii
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode / Modo
+      options: ["NEW, 1 player", "NEW, 2 players", "NEW+, 1 player", "NEW+, 2 players"]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / O que aconteceu?
+      description: If the diagnostic screen showed up, attach a photo. / Se apareceu a tela de diagnóstico, anexe uma foto.
+    validations:
+      required: true

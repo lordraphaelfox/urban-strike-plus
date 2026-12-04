@@ -1,0 +1,28 @@
+# ROMs e saves: nunca versionar
+roms/*
+!roms/LEIA-ME.md
+*.bin
+*.gen
+*.smd
+*.md.zip
+*.32x
+*.sms
+*.zip
+*.7z
+*.srm
+*.state
+*.gs[0-9]
+# gráficos próprios do mod
+!projetos/urban-strike/patch/mira.bin
+!projetos/urban-strike/patch/diag_fonte.bin
+# saem da ROM ao rodar os gerar_*.py
+projetos/urban-strike/patch/abertura.inc
+projetos/urban-strike/patch/newplus.inc
+# saída e ferramentas baixadas
+projetos/*/build/
+projetos/*/testes/saida/
+projetos/*/ghidra/
+ferramentas/bin/
+__pycache__/
+*.pyc
+.playwright-mcp/
