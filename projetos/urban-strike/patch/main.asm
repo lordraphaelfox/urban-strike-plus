@@ -5,7 +5,7 @@
         include "simbolos.inc"
 
 ; ------------------------------------------------------------------ constantes
-TELA_L          equ 320             ; largura da tela (H40); o mod lê de v_telaL
+TELA_L          equ 320             ; largura da tela (H40)
         ifdef   SEM_WIDE
 MIRA_B          equ 0               ; quanto a mira do P2 passa dos 320 px, de cada lado
         else
@@ -41,8 +41,8 @@ v_telaPend      ds.b 1              ; 1 = mostrar a pergunta da derrota nesta en
 v_miraX         ds.w 1              ; posição da mira na tela
 v_miraY         ds.w 1
 v_mov           ds.w 1              ; quadros com o direcional do P2 preso (aceleração)
-v_telaL         ds.w 1
-v_telaA         ds.w 1
+v_miraCamX      ds.w 1              ; câmera para a qual v_miraX/Y valem (PrendeMira)
+v_miraCamY      ds.w 1
 v_miraQuadro    ds.l 1              ; v_quadros da última atualização (mira visível)
 v_linha         ds.b 1              ; linha selecionada na pergunta da derrota
 v_alturaBuf     ds.b 1              ; altura do terreno sob o alvo (escrita por $CE40)
@@ -68,7 +68,7 @@ v_pousoY        ds.w 1
 v_pousou        ds.b 1              ; 1 = ainda não saiu de perto de v_pousoX/Y
 v_semSteve      ds.b 1              ; sala aberta no meio da campanha: Steve indisponível
 v_menuPlus      ds.b 1              ; menu em NEW: 1 = NEW+
-v_npVez         ds.b 1              ; próximo inimigo que NpVolta olha
+v_npVez         ds.b 1              ; próximo bloco de inimigos que NpVolta olha
 v_fimSave:
         dephase
 
@@ -141,8 +141,6 @@ IniciaVolateis:
         cmpa.l  #v_fimVolatil,a0
         blo     .zera
         movea.l (sp)+,a0
-        move.w  #TELA_L,(v_telaL).l
-        move.w  #TELA_A,(v_telaA).l
         rts
 
 ; AtualizaPad ($9C2A). D0 = controle 1 já mascarado. Lê o controle 2 e faz o
@@ -234,6 +232,7 @@ EntradaVoo:
 ; Move a mira (P2) e marca o quadro. A0 = objeto do jogador.
 AtualizaMira:
         movem.l d0-d4/a1,-(sp)
+        bsr     PrendeMira
         movea.l POS_HELI(a0),a1
         tst.w   8(a1)                       ; no chão: mira fica à frente do helicóptero
         bne   .voando
@@ -279,20 +278,51 @@ AtualizaMira:
         beq   .limites
         add.w   d1,(v_miraX).l
 .limites:
-        moveq   #8-MIRA_B,d1                ; X em [8-MIRA_B, largura+MIRA_B-8]
-        move.w  (v_telaL).l,d2
-        addi.w  #MIRA_B-8,d2
-        move.w  (v_miraX).l,d0
-        bsr   Limita
-        move.w  d0,(v_miraX).l
-        moveq   #8,d1
-        move.w  (v_telaA).l,d2              ; Y em [8, altura-8]
-        subq.w  #8,d2
-        move.w  (v_miraY).l,d0
-        bsr   Limita
-        move.w  d0,(v_miraY).l
+        bsr     LimitaMira
         move.l  (v_quadros).l,(v_miraQuadro).l
         movem.l (sp)+,d0-d4/a1
+        rts
+
+; A mira fica parada sobre o mapa: desconta o que a câmera andou desde a última vez. Se
+; o ponto sairia da tela, a borda a leva junto. Pode ser chamada quantas vezes for preciso
+; no mesmo quadro. Salto grande da câmera (helicóptero novo, começo da fase) não conta.
+MIRA_SALTO      equ 64
+PrendeMira:
+        movem.l d0-d4,-(sp)
+        move.w  (v_camX).l,d3
+        move.w  (v_camY).l,d4
+        move.w  d3,d0
+        sub.w   (v_miraCamX).l,d0
+        move.w  d4,d1
+        sub.w   (v_miraCamY).l,d1
+        move.w  d3,(v_miraCamX).l
+        move.w  d4,(v_miraCamY).l
+        move.w  d0,d2
+        addi.w  #MIRA_SALTO,d2
+        cmpi.w  #MIRA_SALTO*2,d2
+        bhi     .fim
+        move.w  d1,d2
+        addi.w  #MIRA_SALTO,d2
+        cmpi.w  #MIRA_SALTO*2,d2
+        bhi     .fim
+        sub.w   d0,(v_miraX).l
+        sub.w   d1,(v_miraY).l
+        bsr     LimitaMira
+.fim:   movem.l (sp)+,d0-d4
+        rts
+
+; Mantém a mira dentro da tela. Muda d0-d2.
+LimitaMira:
+        moveq   #8-MIRA_B,d1                ; X em [8-MIRA_B, largura+MIRA_B-8]
+        move.w  #TELA_L+MIRA_B-8,d2
+        move.w  (v_miraX).l,d0
+        bsr     Limita
+        move.w  d0,(v_miraX).l
+        moveq   #8,d1
+        move.w  #TELA_A-8,d2                ; Y em [8, altura-8]
+        move.w  (v_miraY).l,d0
+        bsr     Limita
+        move.w  d0,(v_miraY).l
         rts
 
 ; d0 limitado a [d1, d2]
@@ -313,6 +343,7 @@ AlvoMira:
         beq     .original
         bsr.w   Modo2PVoo
         beq     .original
+        bsr     PrendeMira
         lea     (v_alvo).l,a5
         move.w  (v_camX).l,d0
         add.w   (v_miraX).l,d0
@@ -483,6 +514,7 @@ FimSprites:
         cmpi.l  #8,d0                       ; mira só aparece em voo (atualizada há até 8
                                             ; quadros: tolera os quadros em que o jogo atrasa)
         bhi   .sai
+        bsr     PrendeMira                  ; a câmera já andou neste quadro
         lea     (v_SAT).l,a0
         move.w  (v_numSprites).l,d0
         beq   .sozinha
@@ -850,6 +882,7 @@ __n     set     __n+1
         include "save.asm"
         include "menu.asm"
         include "abertura.asm"
+        include "recursos.asm"
 
 ; Widescreen. "mdpatch ... -D SEM_WIDE=1" monta sem ele (usado pelo teste_1p).
         ifndef  SEM_WIDE

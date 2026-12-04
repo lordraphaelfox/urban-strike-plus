@@ -738,6 +738,7 @@ ConfirmaSlot:
         moveq   #0,d0
         rts
 .novo:  move.b  #1,(v_novo).l
+        clr.b   ($FF10A5).l                 ; todos os copilotos disponíveis
         move.b  (v_menuPlus).l,(v_plus).l
         bra     .sai
 .continua:

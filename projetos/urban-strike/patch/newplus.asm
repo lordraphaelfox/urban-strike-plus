@@ -7,14 +7,14 @@
 
         include "newplus.inc"
 
-NP_HEAP         equ 1800/32         ; novos não nascem com menos que isto livre ($FF4986)
-NP_CRIA_X       equ 300             ; distância do centro da tela
-NP_CRIA_Y       equ 225
-NP_TIRA_X       equ 345
-NP_TIRA_Y       equ 265
-NP_VE_X         equ 230             ; dentro disto estaria à vista (400 px no widescreen)
-NP_VE_Y         equ 150
-NP_POR_VOLTA    equ 20
+NP_HEAP         equ 2304/32         ; novos não nascem com menos que isto livre ($FF4986)
+NP_CRIA_X       equ 265             ; distância do centro da tela
+NP_CRIA_Y       equ 175
+NP_TIRA_X       equ 285
+NP_TIRA_Y       equ 190
+NP_VE_X         equ 215             ; dentro disto estaria à vista (400 px no widescreen)
+NP_VE_Y         equ 135
+NP_POR_VOLTA    equ 80              ; a tabela NP_VOLTA é múltipla disto; v_npVez = bloco da vez
 
         hookjmp $B1B0, NpCria, 6            ; cria objeto do slot: move.l a0,-(sp) / move.l a2,-(sp) / movea.l (a2),a0
 
@@ -85,24 +85,24 @@ NpVolta:
         move.w  (v_camY).l,d4
         addi.w  #TELA_A/2,d4
         moveq   #0,d7
-        move.b  (v_npVez).l,d7              ; quantos faltam nesta passada
-        move.w  d7,d0
-        mulu.w  #6,d0
-        lea     (NP_VOLTA).l,a3             ; slot.w, X.w, Y.w
-        adda.w  d0,a3
+        move.b  (v_npVez).l,d7              ; blocos que faltam nesta passada
+        bne     .bloco
+        moveq   #NP_QTD/NP_POR_VOLTA,d7
+.bloco: subq.w  #1,d7
+        cmpi.w  #NP_QTD/NP_POR_VOLTA,d7
+        blo     .ok
+        moveq   #0,d7
+.ok:    move.b  d7,(v_npVez).l
+        mulu.w  #NP_POR_VOLTA*6,d7
+        lea     (NP_VOLTA).l,a3             ; slot.w (estendido com sinal), X.w, Y.w
+        adda.l  d7,a3
         moveq   #NP_POR_VOLTA-1,d5
-.um:    subq.w  #6,a3
-        subq.w  #1,d7
-        bpl     .ok
-        move.w  #NP_QTD-1,d7
-        lea     (NP_VOLTA+(NP_QTD-1)*6).l,a3
-.ok:    movea.w (a3),a2
-        adda.l  #$FFFB56,a2
-        move.w  2(a3),d0
+.um:    movea.w (a3)+,a2
+        move.w  (a3)+,d0
         sub.w   d3,d0
         bpl     .x
         neg.w   d0
-.x:     move.w  4(a3),d1
+.x:     move.w  (a3)+,d1
         sub.w   d4,d1
         bpl     .y
         neg.w   d1
@@ -132,10 +132,12 @@ NpVolta:
         cmpi.b  #$48,d0
         bne     .prox
         movem.l d3-d7/a3,-(sp)
+        move.l  a2,d0                       ; o jogo usa endereços de 24 bits nos slots
+        andi.l  #$FFFFFF,d0
+        movea.l d0,a2
         jsr     ($B2B8).l                   ; só se o pedaço está carregado
         movem.l (sp)+,d3-d7/a3
 .prox:  dbf     d5,.um
-        move.b  d7,(v_npVez).l
         movem.l (sp)+,d0-d7/a0-a6
 .fim:   rts
 

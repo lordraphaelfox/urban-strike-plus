@@ -228,10 +228,13 @@ DesenhaSala:
 .fim:   move.l  #-15,($FF045C).l
         rts
 
-; D3 = cursor. NE = não pode ser escolhido.
+; D3 = cursor. NE = não pode ser escolhido. Em jogo novo todos podem (no original alguns só
+; depois de resgatados); na troca forçada do meio da campanha, menos os perdidos.
 Indisponivel:
         cmpi.b  #STEVE,d3
         beq     .steve
+        tst.b   (v_semSteve).l
+        beq     .steve                      ; Z = pode
         btst    d3,($FF10A5).l
         rts
 .steve: tst.b   (v_semSteve).l

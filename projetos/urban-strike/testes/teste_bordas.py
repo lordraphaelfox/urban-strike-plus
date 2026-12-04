@@ -28,7 +28,7 @@ def campanha(rom, camp, plus=False):
     us.ate_tela(md, us.voando, max_frames=8000)
     md.run(80, "UP")                                   # decola
     v_alvo, mx, my = us.simbolo("v_alvo"), us.simbolo("v_miraX"), us.simbolo("v_miraY")
-    larg, alt = md.r16(us.simbolo("v_telaL")), md.r16(us.simbolo("v_telaA"))
+    larg, alt = 320, 224
     b = us.simbolo("MIRA_B")                           # quanto a mira passa dos 320 px
     xs = set()
     xmax, ymax = md.r16(0xFF453A), md.r16(0xFF453C)

@@ -22,8 +22,9 @@ BASE = 0x220000                 # endereço fixo na ROM expandida
 DESC = 0x1A4BC6                 # Hawaii
 TOPO = 0xFFFB56                 # slots descem daqui
 TAM_FIXO, TAM_MOVEL = 0xE, 0x2A
-PREVISTOS = 150                 # unidades em campo estimadas (memória fixa dos slots)
-RESERVA = 2200                  # heap que tem de sobrar em repouso numa janela
+SEMENTE = 41                    # a que deixou menos telas vazias
+PREVISTOS = 255                 # unidades em campo estimadas (memória fixa dos slots)
+RESERVA = 2000                  # heap que tem de sobrar em repouso numa janela
 
 rom = ROM.read_bytes()
 w = lambda a: struct.unpack_from(">H", rom, a)[0]
@@ -38,15 +39,17 @@ TIPOS = {
     "G": (0x1A11BE, 528, 52),     # lancha
 }
 # Os novos só existem como objetos perto da câmera (NpVolta, em newplus.asm)
-PERTO_X, PERTO_Y = 310, 235
+PERTO_X, PERTO_Y = 270, 180
+INICIO = 3160, 2384              # base do jogador: fica livre
+VAZIO = 190                     # distância a partir da qual um trecho de estrada ganha um posto
 
 # Cada grupo: (nome, x, y, tipos em ordem de prioridade, raio mínimo, raio máximo[, mínimo de novos]).
 # Se a janela não comporta todos, corta do fim; abaixo do mínimo, o grupo não entra.
 GRUPOS = [
     # praia, um setor diferente do outro
-    ("praia: cerco ao avião caído", 1195, 2180, "LPLMLLLML", 64, 150),
+    ("praia: cerco ao avião caído", 1195, 2180, "LPLMLLLML", 64, 150, 6),
     ("praia: bunker leste", 2200, 1665, "SLLML", 36, 90),
-    ("praia: cabeça de ponte", 2420, 1480, "PLLLMLLSLH", 12, 120),
+    ("praia: cabeça de ponte", 2420, 1480, "PLLLMLLSLH", 12, 120, 6),
     ("praia: vigias da água", 1860, 1810, "LML", 10, 70),
     # estradas
     ("cruzamento central", 1277, 1665, "PLLHLML", 18, 90),
@@ -79,6 +82,21 @@ GRUPOS = [
     ("torre 109", 2968, 1248, "LLMP", 20, 60), ("torre 116", 912, 1736, "LLM", 20, 60),
     ("torre 120", 1232, 1592, "LLM", 20, 60), ("torre 124", 1432, 1880, "LLM", 20, 60),
     ("torre 127", 1968, 1624, "LLM", 20, 60), ("torre 148", 712, 2368, "LLM", 20, 60),
+]
+# Clareiras (terra aberta no meio da mata), colocadas depois do mínimo de cada um dos GRUPOS:
+# (x, y, tipos). Grandes têm um acampamento; pequenas, um posto.
+CLAREIRAS = [
+    # grandes
+    (134, 70, "PLLML"), (388, 709, "PLLL"), (1158, 710, "PLLMLL"), (2436, 1221, "PLLMLL"),
+    (134, 1477, "PLL"), (134, 1733, "PLL"), (3456, 2117, "PLLML"),
+    (1669, 2493, "PLLMLL"),
+    # médias
+    (888, 709, "LLML"), (1142, 582, "LLML"), (1696, 727, "LLM"), (1910, 966, "PLLL"), (376, 1989, "LLML"),
+    (120, 2245, "PLLL"), (410, 1748, "LLM"), (2168, 837, "LLM"), (888, 453, "LLM"), (1657, 1606, "LML"),
+    # pequenas
+    (1953, 343, "LLM"), (1440, 599, "LML"), (1440, 983, "LLML"), (303, 994, "LLM"), (929, 1112, "LLM"),
+    (416, 1239, "LML"), (1583, 1378, "LLM"), (416, 1623, "LLM"), (559, 1634, "LML"), (559, 1890, "LLM"),
+    (855, 2263, "LLM"), (928, 2135, "LLM"), (1275, 1293, "LLM"),
 ]
 # Patrulhas a pé: (nome, x, y, tipos, direção, roteiro). O roteiro repete para sempre: pares
 # (quadros, botões do controle): 1 = frente, 4/8 = gira, 0 = parado.
@@ -151,7 +169,7 @@ class Unidade:
 
 
 def monta():
-    random.seed(1994)
+    random.seed(SEMENTE)
     ter = Terreno()
     npeds, nuni, nest = w(DESC), w(DESC + 0x26), w(DESC + 0x28)
     tab = l(DESC + 0x50)
@@ -244,7 +262,7 @@ def monta():
         c[0] -= len(novos) * TAM_FIXO + PREVISTOS * TAM_FIXO
     cortes, patrulha = [], []
     if "--vazio" in sys.argv:               # só para medir a memória livre (medir_newplus.py)
-        GRUPOS.clear(); PATRULHAS.clear(); novos.clear(); reforco.clear(); predio.clear()
+        GRUPOS.clear(); CLAREIRAS.clear(); PATRULHAS.clear(); novos.clear(); reforco.clear(); predio.clear()
     if '--orc' in sys.argv:
         for y in range(112, 2440, 256):
             print(y, *(f'{cams[x, y][0]:6}' for x in range(160, 3440, 256)))
@@ -259,9 +277,29 @@ def monta():
                 if abs(round(c[0] / 512) * 512 - px) <= 512 and abs(round(c[1] / 512) * 512 - py) <= 512:
                     cams[c][0] -= 440; cams[c][1] -= 4
     feitos = {g[0]: [] for g in GRUPOS}
+    fortes = list(GRUPOS)
+    def extra(nome, x, y, tipos, r1):
+        f = []
+        for t in tipos:
+            custo, tl = TIPOS[t][1:]
+            p = acha(x, y, t, 6, r1, [q[1] for q in f])
+            js = p and afeta(*p)
+            if not p or any(c[0] < custo or c[1] < tl for c in js):
+                continue
+            for c in js:
+                c[0] -= custo; c[1] -= tl
+            ocupado.append(p); f.append((t, p, custo, tl, js))
+        if len(f) < 2:                                  # soldado nunca sozinho
+            for t, p, custo, tl, js in f:
+                ocupado.remove(p)
+                for c in js:
+                    c[0] += custo; c[1] += tl
+            f.clear()
+        GRUPOS.append((nome, x, y, tipos)); feitos[nome] = f
+        return bool(f)
     for volta in (0, 1):                    # primeiro o mínimo de todos, depois os pontos fortes
-        # quem já estava sozinho no jogo original vem antes
-        for g in GRUPOS if volta else sorted(GRUPOS, key=lambda g: g[0][:5] not in ("compa", "torre")):
+        # a praia vem antes; depois, quem já estava sozinho no jogo original
+        for g in fortes if volta else sorted(fortes, key=lambda g: (g[0][:5] != "praia", g[0][:5] not in ("compa", "torre"))):
             nome, x, y, tipos, r0, r1 = g[:6]
             minimo = min(len(tipos), g[6] if len(g) > 6 else 2 if nome[:5] in ("compa", "torre") else 3)
             f = feitos[nome]
@@ -284,6 +322,21 @@ def monta():
                     for c in js:
                         c[0] += custo; c[1] += tl
                 f.clear()
+        if not volta:                   # clareiras antes de engrossar os pontos fortes
+            for x, y, tipos in CLAREIRAS:
+                extra(f"clareira {x},{y}", x, y, tipos, 100 if len(tipos) > 4 else 60)
+    # trechos de estrada (ou terra) ainda longe de qualquer inimigo: um posto em cada
+    if CLAREIRAS:
+        pontos = [(x, y) for y in range(40, 2500, 24) for x in range(40, 3530, 24) if ter.em(x, y) == 3
+                  and math.hypot(x - INICIO[0], y - INICIO[1]) > 480]
+        while pontos:
+            d = {p: min(math.hypot(p[0] - a, (p[1] - b) * 1.4) for a, b in ocupado) for p in pontos}
+            p = max(pontos, key=d.get)
+            if d[p] < VAZIO:
+                break
+            if not extra(f"posto {p[0]},{p[1]}", *p, random.choice(("LLM", "PLL", "LML", "LLLM")), 50):
+                GRUPOS.pop()
+            pontos = [q for q in pontos if q != p and math.hypot(q[0] - p[0], q[1] - p[1]) > 60]
     for g in GRUPOS:
         f = feitos[g[0]]
         if len(f) < len(g[3]):
@@ -378,8 +431,8 @@ def monta():
     lista_e = por_pedaco([[novo_e.get(r, r) for r in x] for x in estr])
     tab_s = poe(b"".join(struct.pack(">h", s) for s in slot))
     volta = [i for i in range(len(todos)) if todos[i].perto]
-    tab_v = poe(b"".join(struct.pack(">hHH", slot[i], todos[i].x, todos[i].y) for i in volta))
-    assert len(volta) <= 255
+    volta += [volta[-1]] * (-len(volta) % 80)       # múltiplo de NP_POR_VOLTA
+    tab_v = poe(b"".join(struct.pack(">HHH", TOPO + slot[i] & 0xFFFF, todos[i].x, todos[i].y) for i in volta))
     a, esp = l(DESC + 0x3E), bytearray()
     while l(a):
         esp += struct.pack(">I", TOPO + slot[idx_de[l(a) - TOPO]]); a += 4

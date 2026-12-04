@@ -2,13 +2,13 @@
 
 **English** | [Português](README.pt-BR.md)
 
-A mod for Urban Strike on the Mega Drive / Genesis, with 2 players, widescreen, saves and a campaign with more enemies. Version 0.9 beta.
+A mod for Urban Strike on the Mega Drive / Genesis, with 2 players, widescreen, saves and a campaign with more enemies. Version 0.9.1 beta.
 
 ![Title screen with PLUS next to STRIKE](imagens/abertura.png)
 
 **[Download the mod (urban-strike-plus.bps)](../../raw/main/patches/urban-strike-plus.bps)**
 
-The file is 22 KB and holds only the changes. To play, you need your own Urban Strike ROM.
+The file is 25 KB and holds only the changes. To play, you need your own Urban Strike ROM.
 
 - [What changes](#what-changes)
 - [How to apply the mod](#how-to-apply-the-mod)
@@ -21,11 +21,12 @@ The file is 22 KB and holds only the changes. To play, you need your own Urban S
 
 ## What changes
 
-- **2 players.** One flies the helicopter. The other moves a crosshair around the screen and fires all three weapons.
+- **2 players.** One flies the helicopter. The other moves a crosshair around the screen and fires all three weapons. The crosshair stays put on the map while the pilot dodges.
 - **Widescreen.** The picture goes from 320 to 400 pixels wide. You see more of the map, and nothing is stretched.
 - **Saves.** There are 3 slots. The game saves when you land at a landing zone or at the base, and passwords are gone.
 - **Free landing.** You can land at a landing zone with nobody on board. Landing at the base refills everything.
-- **NEW+.** Hawaii with 188 extra enemies: 148 on the map and 40 reinforcements, who come out of destroyed buildings.
+- **Co-pilots.** You can start a new game with any of them. In the original, three are locked.
+- **NEW+.** Hawaii with 291 extra enemies: 251 on the map and 40 reinforcements, who come out of destroyed buildings. To keep up, the helicopter carries 180 rockets instead of 60, 18 missiles instead of 9, and burns a third of the fuel.
 
 ![A beach in Hawaii on NEW+, with the second player's crosshair](imagens/praia.png)
 
@@ -94,6 +95,7 @@ In the menu, press **A** until you see **NEW+**.
 ## What's missing and what can go wrong
 
 - NEW+ only has Hawaii. When you win, the game goes back to the menu. I want to bring NEW+ to the other flying stages, no date yet.
+- If you played version 0.9, your saved NEW+ landing no longer works. The slot restarts from the beginning of Hawaii.
 - The game can slow down in the big NEW+ fights.
 - I had one crash in Hawaii, with 2 players, after switching to the bigger helicopter. I never got it to happen again. That's why the mod has a diagnostic screen: if you see it, take a photo and open an [Issue](../../issues).
 - In widescreen, a very wide object may pop in just inside the edge.
@@ -120,7 +122,7 @@ Episode 56 of the [Primeira Fase](https://www.youtube.com/channel/UCKn3Cl7ErKVC5
 | Mod code | 2,771 lines of assembly |
 | Automated tests | 13 |
 
-That includes an idea I dropped along the way: putting Desert, Jungle and Urban Strike into a single game.
+That runs up to version 0.9 and includes an idea I dropped along the way: putting Desert, Jungle and Urban Strike into a single game.
 
 ### 1. The workshop came first
 

@@ -63,8 +63,9 @@ def sala(rom):
         for k in ordem:
             md.run(8, tecla); md.run(40)
             assert md.r8(0xFF10A4) == k, f"{tecla}: {md.r8(0xFF10A4)} em vez de {k}"
-    md.run(8, "START"); md.run(120)
-    assert md.r8(0xFF10A4) == 1 and md.r8(CONT) == 1, "Legal está indisponível no começo"
+    md.run(8, "START"); md.run(200)
+    assert md.r8(0xFF10A4) == 1 and us.no_menu(md) and md.r8(CONT) == 0, "Legal tem de poder desde o começo"
+    md.run(8, "B"); md.run(200)
     md.run(8, "RIGHT"); md.run(40); md.run(8, "START"); md.run(200)
     assert md.r8(us.simbolo("v_2p")) == 1 and md.r8(CONT) == 0 and md.r8(0xFF10A4) == 0
     md.run(8, "B"); md.run(200)
@@ -79,7 +80,10 @@ def perdido(rom, dois):
     md = abre(rom)
     us.jogadores(md, dois)
     us.abre_slots(md)
-    md.w8(0xFF10A5, md.r8(0xFF10A5) | 1)
+    md.run(8, "START")                                  # jogo novo libera todos: perde depois
+    md.run(10)
+    assert md.r8(0xFF10A5) == 0, "jogo novo tem de liberar todos"
+    md.w8(0xFF10A5, 1)
     if dois:
         us.ate_tela(md, us.voando, max_frames=9000)
         assert not md.r8(0xFF10A5) & 1, "o copiloto deveria voltar"
@@ -102,8 +106,29 @@ def perdido(rom, dois):
     assert md.r8(0xFF10A4) == 2 and not md.r8(SEM) and not md.r8(us.simbolo("v_2p"))
 
 
+def todos(rom, k):
+    """Jogo novo com cada copiloto: entra em voo com ele, sem escolha forçada."""
+    md = abre(rom)
+    md.run(8, "B"); md.run(200)
+    for _ in range(10):
+        if md.r8(0xFF10A4) == k:
+            break
+        md.run(8, "RIGHT"); md.run(40)
+    md.run(8, "START"); md.run(200)
+    assert us.no_menu(md) and md.r8(0xFF10A4) == k, "não foi aceito"
+    us.abre_slots(md)
+    for _ in range(300):
+        assert not md.r8(SEM), "pediu outro copiloto"
+        if us.voando(md):
+            break
+        md.run(8, "START"); md.run(30)
+    assert us.voando(md) and md.r8(0xFF10A4) == k
+
+
 CASOS = {"A alterna NEW, NEW+ e CONTINUE": botao_a, "sala do copiloto": sala,
          "copiloto perdido 1P": lambda r: perdido(r, False), "copiloto perdido 2P": lambda r: perdido(r, True)}
+for _k in range(8):
+    CASOS[f"jogo novo com o copiloto {_k}"] = lambda r, k=_k: todos(r, k)
 for _b, _n in (("B", "copiloto"), ("C", "opções"), ("START", "slots")):
     CASOS[f"abre e fecha: {_n}"] = lambda r, b=_b: abre_fecha(r, b)
 

@@ -9,7 +9,8 @@
 
 ## Objetivo do mod (v1: 2 jogadores)
 
-P1 pilota; P2 move uma mira presa à tela e dispara as três armas, que acertam
+P1 pilota; P2 move uma mira presa ao mapa (`PrendeMira`; a borda da tela a leva junto; até
+04/12/2026 era presa à tela) e dispara as três armas, que acertam
 exatamente o ponto da mira. O 2P liga escolhendo o Steve na sala do copiloto (ver
 "Menu novo"). No 2P as campanhas a pé são puladas. Campanha com mais inimigos: seção 9, "NEW+".
 
@@ -332,7 +333,7 @@ Código em `patch/menu.asm`. Teste: `testes/teste_menu.py`. Sem tela STRIKE e se
 
 ### 9. NEW+ (04/12/2026)
 
-Hawaii com 148 inimigos a mais em campo e 40 de reforço. Código em `patch/newplus.asm`; dados em
+Hawaii com 251 inimigos a mais em campo e 40 de reforço (pontos fortes, clareiras e postos nos trechos vazios). Código em `patch/newplus.asm`; dados em
 `newplus.bin`/`newplus.inc`, gerados por `patch/gerar_newplus.py` (grupos por lugar, com orçamento de memória).
 Mudou um grupo: rodar `gerar_newplus.py`, `mdpatch.py --testar`. `--mapa FUNDO SAIDA` desenha as posições.
 
@@ -343,9 +344,12 @@ Mudou um grupo: rodar `gerar_newplus.py`, `mdpatch.py --testar`. `--mapa FUNDO S
 - **Slots** encadeados para baixo, pelo tamanho do atual: móveis ($2A) têm de vir antes dos parados ($E).
 - **Gatilho:** `[evento][tamanho][alvo][ação][contagem][índices]`; alvo 06 unidade, 0A estrutura; ação 02 ativa;
   evento $32 destruída. Índice é byte: reforços ocupam os primeiros índices novos.
-- **Só perto da câmera:** soldado, SAM e abrigo parados (originais e novos) só viram objeto a 300x225 px do centro da tela e
-  saem além de 345x265 (`NpCria` em `$B1B0`, `NpVolta` no laço principal). É o mecanismo do jogo ao trocar de pedaço
-  (`bset #3,$20(objeto)`): vida no slot, morto não volta. Libera ~4 KB de heap. Novos não nascem com menos de 1800 bytes livres.
+- **Só perto da câmera:** soldado, SAM e abrigo parados (originais e novos) só viram objeto a 265x175 px do centro da tela e
+  saem além de 285x190 (`NpCria` em `$B1B0`, `NpVolta` no laço principal). É o mecanismo do jogo ao trocar de pedaço
+  (`bset #3,$20(objeto)`): vida no slot, morto não volta. Libera ~4 KB de heap. Novos não nascem com menos de 2304 bytes livres.
+  `NpVolta` olha 80 por volta do laço: com 20, voando rápido, 14% dos soldados não apareciam a tempo (hoje ~2%).
+- **Limite:** cada unidade nova custa 14 bytes de RAM no mapa todo e 400 perto da câmera. `PREVISTOS` tem de ser >= as
+  novas em campo; `SEMENTE` é a que deixou menos telas vazias entre 150 testadas.
 - **`newplus_heap.json`:** memória livre medida sem os novos. Refazer com `gerar_newplus.py --vazio`, `mdpatch`,
   `medir_newplus.py ROM patch/newplus_heap.json`, `gerar_newplus.py`.
 - **Save:** `R_PLUS` no registro; `R_PVER` invalida só o pouso quando os dados mudam. Para caber na SRAM,
@@ -375,3 +379,14 @@ PLUS atrás das lâminas, fade como o de STRIKE, texto fixo do primeiro crédito
 - **Sprites:** o jogo copia a tabela para `$FF0208` e a envia à VRAM `$0400`; o texto
   ocupa as entradas 60 a 67, emendadas pelo elo da última (`$40FC`).
 - A fonte dos créditos só tem maiúsculas, sem hífen. Teste: `testes/teste_abertura.py`.
+
+### 11. Munição, combustível e copilotos (04/12/2026)
+
+`patch/recursos.asm`, **só no NEW+** (o NEW fica como o original): metralhadora 999 (era 1000), Hydra 180 (era 60),
+Hellfire 18 (era 9), combustível gasta 1/3. Teste: `testes/teste_recursos.py`.
+
+- Munição máxima: +6 da definição da arma, lida ao criar a arma (`$EFA6`) e nas recargas (`$ECBA`). Outras unidades usam a
+  mesma definição do Hydra; por isso `MunCria` só muda as listas de armas `$1A0998`-`$1A0C42`.
+- Combustível: `$5B44` tira `$FF105E` (2) de `$FF10D6` a cada 256 quadros (`$FF12C0` com byte baixo 0).
+- Copilotos: no original `$FF10A5` começa em `$8A` (1, 3 e 7 presos). Em jogo novo (NEW e NEW+) ela é zerada
+  (`ConfirmaSlot`) e a sala aceita todos; só a escolha forçada do meio da campanha ainda recusa os perdidos.

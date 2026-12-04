@@ -2,13 +2,13 @@
 
 [English](README.md) | **Português**
 
-Mod do Urban Strike de Mega Drive com 2 jogadores, widescreen, save e uma campanha com mais inimigos. Versão 0.9 beta.
+Mod do Urban Strike de Mega Drive com 2 jogadores, widescreen, save e uma campanha com mais inimigos. Versão 0.9.1 beta.
 
 ![Abertura do jogo com o PLUS ao lado de STRIKE](imagens/abertura.png)
 
 **[Baixar o mod (urban-strike-plus.bps)](../../raw/main/patches/urban-strike-plus.bps)**
 
-O arquivo tem 22 KB e traz só as mudanças. Para jogar você precisa da sua própria ROM do Urban Strike.
+O arquivo tem 25 KB e traz só as mudanças. Para jogar você precisa da sua própria ROM do Urban Strike.
 
 - [O que muda](#o-que-muda)
 - [Como aplicar o mod](#como-aplicar-o-mod)
@@ -21,11 +21,12 @@ O arquivo tem 22 KB e traz só as mudanças. Para jogar você precisa da sua pr�
 
 ## O que muda
 
-- **2 jogadores.** Um pilota o helicóptero. O outro move uma mira pela tela e atira com as três armas.
+- **2 jogadores.** Um pilota o helicóptero. O outro move uma mira pela tela e atira com as três armas. A mira fica parada no mapa enquanto o piloto desvia dos tiros.
 - **Widescreen.** A imagem passa de 320 para 400 pixels de largura. É mais mapa na tela, sem esticar nada.
 - **Save.** São 3 slots. O jogo salva quando você pousa num ponto de resgate ou na base, e a senha saiu.
 - **Pouso livre.** Dá para pousar nos pontos de resgate sem ninguém a bordo. Pousar na base reabastece tudo.
-- **NEW+.** A Hawaii com 188 inimigos a mais: 148 no mapa e 40 de reforço, que saem dos prédios destruídos.
+- **Copilotos.** Dá para começar um jogo novo com qualquer um deles. No original, três ficam bloqueados.
+- **NEW+.** A Hawaii com 291 inimigos a mais: 251 no mapa e 40 de reforço, que saem dos prédios destruídos. Para aguentar, o helicóptero leva 180 foguetes em vez de 60, 18 mísseis em vez de 9 e gasta um terço do combustível.
 
 ![Praia da Hawaii no NEW+, com a mira do segundo jogador](imagens/praia.png)
 
@@ -94,6 +95,7 @@ No menu, aperte **A** até aparecer **NEW+**.
 ## O que ainda falta e o que pode dar errado
 
 - O NEW+ só tem a Hawaii. Quando você vence, o jogo volta ao menu. Quero levar o NEW+ às outras fases de voo, sem data.
+- Se você jogou a versão 0.9, o pouso salvo no NEW+ não vale mais. O slot recomeça do início da Hawaii.
 - Nos combates grandes do NEW+ o jogo pode ficar lento.
 - Tive um travamento na Hawaii, com 2 jogadores, depois de trocar para o helicóptero maior. Nunca consegui repetir. Por isso o mod tem uma tela de diagnóstico: se ela aparecer, tire uma foto e abra uma [Issue](../../issues).
 - No widescreen, algum objeto muito largo pode surgir já dentro da borda.
@@ -120,7 +122,7 @@ O episódio 56 do podcast [Primeira Fase](https://www.youtube.com/channel/UCKn3C
 | Código do mod | 2.771 linhas de assembly |
 | Testes automáticos | 13 |
 
-A conta inclui uma ideia que abandonei no caminho: juntar Desert, Jungle e Urban Strike num jogo só.
+A conta vai até a versão 0.9 e inclui uma ideia que abandonei no caminho: juntar Desert, Jungle e Urban Strike num jogo só.
 
 ### 1. Primeiro a oficina
 
