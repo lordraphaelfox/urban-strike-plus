@@ -141,6 +141,8 @@ semente que o travamento apareceu.
 No Urban Strike a câmera leva até ~20 s para assentar depois de mudar a posição do helicóptero, e no caminho carrega e
 descarrega áreas. Memória, objetos e atraso medidos antes disso são de outro lugar. E "o contador do VBlank parou" também
 acontece em carregamento: deixar rodar mais 300 quadros antes de chamar de travamento.
+Parada não basta: com o helicóptero ainda no convés da fragata (estado 6) a câmera fica alguns segundos presa num canto
+do mapa antes de vir. Espere ela parar **e** estar perto do alvo (05/12/2026).
 
 ## Mais inimigos: carregar só o que está perto da tela
 
@@ -162,3 +164,58 @@ na bancada (`md.write`, até a RAM do mod) na mesma fase. O mapa corrompido do N
 apareceu em segundos; depois foi só tirar um item por vez das listas do jogo até o defeito sumir.
 
 Ao copiar um registro do jogo para outro lugar da ROM, ver se algum código lê **antes** dele (deslocamento negativo).
+
+## Contador de vblank não mede lentidão (Urban Strike, 05/12/2026)
+
+Para medir lentidão, use um contador do laço principal do jogo, não o de vblank: o de vblank
+sobe 60 por segundo mesmo com o jogo a 30. Ache-o comparando dois trechos da RAM a 60 quadros
+de distância, parado e em combate: o do laço sobe 60 quando o jogo está leve e menos quando pesa.
+E estado forçado na RAM logo na entrada de uma fase (fim de missão, por exemplo) pode ser desfeito
+pela inicialização: espere a fase começar antes de escrever.
+
+## mdtest: opção de núcleo que não foi pedida (05/12/2026)
+
+O Genesis Plus GX Wide lê `value` da variável mesmo quando o frontend responde False. O `mdtest`
+deixava o valor da pergunta anterior: com `overclock = 400`, a opção seguinte (colunas extras)
+também virava 400 e a tela saía com 1472 px. Corrigido (`value = None` quando a opção não
+existe). Toda opção de núcleo passada ao `MD` antes disso pode ter vazado para outras.
+
+Teste com quadro fixo ("no quadro 1560 o N ainda não apareceu") quebra com overclock: o jogo
+faz mais por quadro. Espere o estado do jogo (contador de passo, flag), não o número do quadro.
+
+Mapa de altura não é o desenho: na Baja o "chão" (altura 0) inclui a parede e as pernas das
+plataformas, e inimigo sorteado ali aparece na água ou na lateral. Para pôr gente "em cima" de
+alguma coisa, tire a máscara da própria tela (cor do piso, mundo = tela + câmera) e confira por
+teste. Ao teleportar o helicóptero para fotografar, a câmera passa do ponto e volta: espere ela
+ficar parada (vários quadros com o mesmo valor) antes do print; ver `gerar_conves.py`.
+
+## Desvio de teste que lê a RAM: a RAM não começa em zero (05/12/2026)
+
+Um `ifdef NP_TESTE` que trocava o efeito por um endereço lido de `$FFFF18` "se não fosse zero" derrubou o jogo com erro de
+endereço no primeiro uso: ali o jogo deixa `$FFFFFFFF`. No teste parecia que o laço tinha travado. Antes de chamar de
+travamento, leia o vetor e o quadro de exceção (`$FFFF00` e a pilha salva em `$FF0000+60` pelo `Diag`): o PC e o endereço
+acessado apontam a instrução na hora. Desvio de teste só com valor que o próprio teste grava, e tirado depois.
+
+## Sprite ou efeito de outra fase: os tiles dele não estão carregados (05/12/2026)
+
+No Urban Strike cada fase carrega na VRAM só os sprites dela. Escolhi como "poeira" um efeito que, testado na Hawaii,
+parecia uma coluna bege; era a animação de morte do soldado a pé da Main Rig, e na Baja apareceu como soldado gigante
+morrendo. Antes de usar um objeto ou efeito do jogo, ache onde o próprio jogo o usa (referências ao endereço) e confira que
+é da mesma fase; e teste o visual **na fase em que o jogador vai vê-lo**, com uma imagem grande o bastante para reconhecer.
+Pelo mesmo motivo, posição de objeto do jogo "ao lado do prédio" se mede na tela: o retângulo guardado no registro não é
+o desenho.
+
+## Foto da tela larga: somar os 40 px da esquerda (05/12/2026)
+
+No núcleo wide a tela tem 400 px e começa 40 px antes da câmera: tela X = mundo X − v_camX + 40. Marcar retângulos ou
+posições numa foto sem esses 40 leva a conclusões erradas sobre onde as coisas estão desenhadas (no Urban Strike, a
+ruína parecia estar na metade direita do prédio, e os soldados de reforço foram para fora da cratera). Antes de tirar
+conclusão de uma foto marcada, conferir a marca num objeto conhecido (o próprio helicóptero).
+
+## Cópia de valor do jogo: mudar todas, não só a que se vê (05/12/2026)
+
+O jogo pode guardar o mesmo número em dois lugares e usar cada um para uma coisa. No Urban Strike a vida do objeto
+(`$2C`) aceita ou recusa o tiro, mas a morte se decide pela vida do slot (`$C`). O mod baixava só a do objeto: depois
+de metade do dano o objeto ficava em 0, recusava os tiros, e o helicóptero não morria nunca. Ao mudar um valor do jogo,
+procurar quem mais o lê (watch de leitura no `mdtrace`, ou a rotina inteira até a morte) e testar o efeito final
+(o inimigo morre), não só o número escrito.

@@ -274,11 +274,28 @@ LacoPrincipal:
 FimCampanha:
         cmpi.w  #2,($FF1112).l
         bne     .perdeu
-        bsr     NpJogo
+        tst.b   (v_plus).l
+        beq     .segue
+        btst    #0,(v_demo).l
+        bne     .segue
+        move.w  (v_campanhaAtual).l,d0      ; a próxima (no 2P, pulando a pé)
+        addq.w  #1,d0
+        bsr     Modo2P
+        beq     .prox
+        lea     (CampanhasAPe).l,a0
+.aPe:   move.b  (a0)+,d2
+        bmi     .prox
+        cmp.b   d0,d2
+        bne     .aPe
+        addq.w  #1,d0
+.prox:  cmpi.w  #NP_ATE,d0                ; só na fronteira: dali em diante o jogo segue
         beq     .venceuPlus
-        jmp     ($7486).l
-; NEW+ só tem a Hawaii: volta ao menu, e o slot fica no início dela.
+.segue: jmp     ($7486).l
+; O NEW+ por enquanto vai até a Main Rig: volta ao menu, e o slot fica no início da seguinte.
 .venceuPlus:
+        move.l  ($FF10E4).l,($FF1114).l     ; pontos, como em $7486
+        move.w  d0,(v_campanhaAtual).l
+        bsr     SalvaInicio
         bsr     Registro
         clr.w   R_PMAG(a0)
         move    #$2700,sr                   ; desfaz $6FF4

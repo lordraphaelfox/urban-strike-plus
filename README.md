@@ -2,7 +2,7 @@
 
 **English** | [Português](README.pt-BR.md)
 
-A mod for Urban Strike on the Mega Drive / Genesis, with 2 players, widescreen, saves and a campaign with more enemies. Version 0.9.3 beta.
+A mod for Urban Strike on the Mega Drive / Genesis, with 2 players, widescreen, saves and a campaign with more enemies. Version 0.9.4 beta.
 
 ![Title screen with PLUS next to STRIKE](imagens/abertura.png)
 
@@ -27,7 +27,7 @@ The file is 25 KB and holds only the changes. To play, you need your own Urban S
 - **Free landing.** You can land at a landing zone with nobody on board. Landing at the base refills everything.
 - **6 buttons.** The 6-button controller is on from the start. With it, the helicopter only lands when you press Y.
 - **Co-pilots.** You can start a new game with any of them. In the original, three are locked.
-- **NEW+.** Hawaii with 291 extra enemies: 251 on the map and 40 reinforcements, who come out of destroyed buildings. To keep up, the helicopter carries 180 rockets instead of 60, 18 missiles instead of 9, and burns a third of the fuel.
+- **NEW+.** Hawaii and Baja Oil Rigs with extra enemies: 291 in Hawaii and 216 in Baja, counting the reinforcements who come out of destroyed buildings one at a time. Enemy helicopters in Baja have half their health, the same as the Hawaii boat, and the frigate where you start has no new enemies around it. To keep up, the helicopter carries 180 rockets instead of 60, 18 missiles instead of 9, and burns a third of the fuel.
 
 ![A beach in Hawaii on NEW+, with the second player's crosshair](imagens/praia.png)
 
@@ -108,9 +108,9 @@ In the menu, press **A** until you see **NEW+**.
 
 ## What's missing and what can go wrong
 
-- NEW+ only has Hawaii. When you win, the game goes back to the menu. I want to bring NEW+ to the other flying stages, no date yet.
-- If you played version 0.9, your saved NEW+ landing no longer works. The slot restarts from the beginning of Hawaii.
-- The game can slow down in the big NEW+ fights.
+- NEW+ has Hawaii and Baja Oil Rigs. After Baja comes the original Main Rig, on foot, and then the game goes back to the menu. I want to bring NEW+ to the other flying stages, no date yet.
+- If you played an earlier version, your saved NEW+ landing no longer works. The slot restarts from the beginning of Hawaii.
+- The game can slow down in the big NEW+ fights. In RetroArch, setting the Genesis Plus GX Wide core's CPU Speed to 400% fixes it.
 - I had one crash in Hawaii, with 2 players, after switching to the bigger helicopter. I never got it to happen again. That's why the mod has a diagnostic screen: if you see it, take a photo and open an [Issue](../../issues).
 - In widescreen, a very wide object may pop in just inside the edge.
 

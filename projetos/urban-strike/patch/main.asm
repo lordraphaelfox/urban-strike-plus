@@ -654,9 +654,12 @@ PulaAPe:
         beq     .desc
         btst    #0,(v_demo).l
         bne     .desc
-        tst.w   (v_campanhaAtual).l         ; só a Hawaii tem NEW+
-        bne     .desc
-        movea.l #NP_BASE,a2
+        cmp.l   #$28,d1                     ; campanha com NEW+: o descritor novo
+        bhs     .desc
+        lea     (NP_BASE).l,a0
+        move.l  (a0,d1.w),d0
+        beq     .desc
+        movea.l d0,a2
 .desc:  move.l  a2,($FF4542).l
         tst.b   (v_carrega).l
         bne     .semBriefing

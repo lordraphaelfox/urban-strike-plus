@@ -14,11 +14,18 @@ NP_TIRA_X       equ 285
 NP_TIRA_Y       equ 190
 NP_VE_X         equ 215             ; dentro disto estaria à vista (400 px no widescreen)
 NP_VE_Y         equ 135
-NP_POR_VOLTA    equ 80              ; a tabela NP_VOLTA é múltipla disto; v_npVez = bloco da vez
+NP_POR_VOLTA    equ 80              ; a tabela NP_C_VOLTA é múltipla disto; v_npVez = bloco da vez
+NP_CADENCIA     equ 32              ; reforço dos destroços: sai um a cada tantas voltas do laço (potência de 2)
+NP_ATE          equ 3               ; vencer antes desta campanha segue; ao chegar nela, volta ao menu
 
         hookjmp $B1B0, NpCria, 6            ; cria objeto do slot: move.l a0,-(sp) / move.l a2,-(sp) / movea.l (a2),a0
 
         hookjmp $F136, NpMorte, 10          ; efeito de uma reserva: bsr $EFE8 / movea.l a5,a2 / beq $F1DA
+
+        hookjmp $B7C4, NpDano, 6            ; dano no objeto: sub.w d0,$2C(a5) / move.l a5,-(sp)
+        hook    $AE48, NpVidaDef, 6         ; objeto novo: move.w 4(a3),$2C(a4) (vida da definição)
+        hook    $B1FA, NpVidaSlot, 6        ; objeto do slot: move.w $C(a2),$2C(a1) (vida guardada)
+        hookjmp $B372, NpAtiva, 8           ; gatilho ativa unidade: move.b 8(a5),d0 / andi.b #$70,d0
 
         novo
 
@@ -40,17 +47,182 @@ NpMorte:
         jmp     ($F160).l
 .nao:   jmp     ($F1DA).l
 
-; Z = NEW+ em jogo (o descritor da fase é o dele).
-NpJogo: cmpi.l  #NP_BASE,($FF4542).l
+; Soldado que morreria sem animação (reserva ocupada e sem memória para uma avulsa) fica
+; indestrutível até vagar: no NEW+ o tiro passa sem efeito. a5 = objeto, d0 = dano.
+NpDano: cmp.w   $2C(a5),d0
+        blt     .aplica                     ; não mata
+        cmpi.w  #$7FFF,d0
+        beq     .aplica                     ; morte forçada pelo jogo
+        bsr     NpJogo
+        bne     .aplica
+        movem.l a0/a4,-(sp)
+        movea.l 8(a5),a0                    ; slot
+        btst    #3,8(a0)
+        beq     .sim
+        movea.l (a0),a4
+        movea.l (a4),a4
+        movea.l $32(a4),a4                  ; efeito de morte
+        cmpa.l  #0,a4
+        beq     .sim
+        cmpi.l  #$FF4F48,(a4)
+        bne     .sim
+        tst.l   ($FF4F48).l
+        bne     .sim
+        cmpi.l  #NP_MORTE_HEAP,($FF4986).l
+        bhs     .sim
+        movem.l (sp)+,a0/a4
+        ifdef   NP_DANO_LOG
+        addq.w  #1,($FFFFFF16).w            ; e em $FFFF16 os que passaram sem efeito
+        endif
+        jmp     ($B7D4).l                   ; passa sem efeito
+.sim:   movem.l (sp)+,a0/a4
+.aplica:
+        ifdef   NP_DANO_LOG                 ; -D NP_DANO_LOG=1: conta em $FFFF14 os tiros letais que passam
+        cmp.w   $2C(a5),d0
+        blt     .naoLetal
+        addq.w  #1,($FFFFFF14).w
+.naoLetal:
+        endif
+        sub.w   d0,$2C(a5)
+        move.l  a5,-(sp)
+        jmp     ($B7CA).l
+
+; Z = NEW+ em jogo (o descritor da fase é um dos dele). Não muda registrador nenhum.
+NpJogo: move.l  d0,-(sp)
+        move.l  ($FF4542).l,d0
+        cmpi.l  #NP_BASE,d0
+        blo     .nao
+        cmpi.l  #NP_FIM,d0
+        bhs     .nao
+        movem.l (sp)+,d0
+        ori     #4,ccr
+        rts
+.nao:   movem.l (sp)+,d0
+        andi    #$FB,ccr
+        rts
+
+; Barco e helicóptero da Baja com a vida do barco da Hawaii: a tabela NP_C_VIDA do descritor
+; (definição.l, vida.w, até 0) é o teto da vida de quem vira objeto. d0 = definição, a0 = objeto.
+NpLimita:
+        bsr     NpJogo
+        bne     .fim
+        movem.l d1/a1,-(sp)
+        movea.l ($FF4542).l,a1
+        movea.l NP_C_VIDA(a1),a1
+.prox:  move.l  (a1)+,d1
+        beq     .sai
+        cmp.l   d0,d1
+        beq     .achou
+        addq.l  #2,a1
+        bra     .prox
+.achou: move.w  (a1),d1
+        cmp.w   $2C(a0),d1
+        bge     .sai
+        move.w  d1,$2C(a0)
+.sai:   movem.l (sp)+,d1/a1
+.fim:   rts
+
+NpVidaDef:
+        move.w  4(a3),$2C(a4)
+        movem.l d0/a0,-(sp)
+        move.l  a3,d0
+        movea.l a4,a0
+        bsr     NpLimita
+        movem.l (sp)+,d0/a0
+        rts
+
+NpVidaSlot:
+        move.w  $C(a2),$2C(a1)
+        movem.l d0/a0,-(sp)
+        movea.l (a2),a0                     ; registro -> definição
+        move.l  (a0),d0
+        movea.l a1,a0
+        bsr     NpLimita
+        move.w  $2C(a1),d0                  ; a morte se decide pela vida do slot ($B5E6):
+        cmp.w   $C(a2),d0                   ; sem o teto nela, o objeto chega a 0, ignora os
+        bge     .ok                         ; tiros ($B7BC) e o slot fica com o resto (imortal)
+        move.w  d0,$C(a2)
+.ok:    movem.l (sp)+,d0/a0
+        rts
+
+; Gatilho "ativa unidade" (ação 02, $B372). A5 = slot; só D0 pode mudar. No NEW+, o soldado novo
+; dormente (reforço de prédio e companheiro de reforço original) não aparece na hora: fica com o bit 2
+; do byte 8 do slot (o jogo não usa) e NpVolta solta um a cada NP_CADENCIA voltas. Sem efeito: o jogo não
+; tem animação de surgir, e efeito de outra fase mostra tiles que não estão carregados (soldado gigante).
+NpAtiva:
+        bsr     NpJogo
+        bne     NpAtivaJa
+        move.b  8(a5),d0
+        andi.b  #$78,d0
+        cmpi.b  #$40,d0                     ; existe, inativo, vivo
+        bne     NpAtivaJa
+        btst    #7,9(a5)                    ; móvel (helicóptero, barco): na hora
+        bne     NpAtivaJa
+        move.l  a1,-(sp)
+        movea.l ($FF4542).l,a1
+        move.l  (a5),d0                     ; registro
+        cmp.l   NP_C_REG_NOVOS(a1),d0
+        blo     .orig
+        cmp.l   NP_C_REG_FIM(a1),d0
+        bhs     .orig
+        movea.l (sp)+,a1
+        bset    #2,8(a5)
+        rts
+.orig:  movea.l (sp)+,a1
+NpAtivaJa:
+        move.b  8(a5),d0
+        andi.b  #$70,d0
+        jmp     ($B37A).l
+
+; Uma vez por volta (de NpVolta, registradores já salvos): solta o primeiro da fila. Perto da câmera,
+; só se ele aparece (memória e tiles de sprite); senão volta para a fila, ou ficaria invisível até a
+; câmera sair dali. Longe, só é ativado: NpVolta cria o objeto quando ele chegar perto.
+NpSolta:
+        move.w  ($FF12C2).l,d0
+        andi.w  #NP_CADENCIA-1,d0
+        bne     .fim
+        movea.l ($FF4542).l,a1
+        movea.l NP_C_ESPERA(a1),a1
+        move.w  (a1)+,d3
+        bra     .conta
+.um:    movea.w (a1)+,a5
+        btst    #2,8(a5)
+        bne     .achou
+.conta: dbf     d3,.um
+.fim:   rts
+.achou: moveq   #0,d4                       ; 1 = perto da câmera
+        movea.l (a5),a0                     ; registro
+        bsr     NpDist
+        cmpi.w  #NP_CRIA_X,d0
+        bhi     .solta
+        cmpi.w  #NP_CRIA_Y,d1
+        bhi     .solta
+        cmpi.l  #NP_HEAP,($FF4986).l
+        blo     .fim                        ; espera memória
+        moveq   #1,d4
+.solta: bclr    #2,8(a5)
+        move.l  a5,d0                       ; o jogo usa endereços de 24 bits nos slots
+        andi.l  #$FFFFFF,d0
+        movea.l d0,a5
+        bsr     NpAtivaJa
+        tst.l   4(a5)                       ; virou objeto?
+        bne     .fim
+        tst.b   d4
+        beq     .fim
+        bclr    #3,8(a5)                    ; perto e não apareceu (sem tiles): de volta à fila
+        bset    #2,8(a5)
         rts
 
 ; A2 = slot. Recusa quem está longe e, se falta memória, os novos (NpVolta tenta depois).
 NpCria: move.l  a0,-(sp)
         move.l  a2,-(sp)
         movea.l (a2),a0
-        cmpa.l  #NP_REG_INI,a0
+        bsr     NpJogo
+        bne     .cria
+        movea.l ($FF4542).l,a1              ; cabeçalho do descritor (a1 é saída: livre aqui)
+        cmpa.l  NP_C_REG_INI(a1),a0
         blo     .cria
-        cmpa.l  #NP_REG_FIM,a0
+        cmpa.l  NP_C_REG_FIM(a1),a0
         bhs     .cria
         btst    #7,9(a2)                    ; móvel: não depende da distância
         bne     .heap
@@ -61,7 +233,7 @@ NpCria: move.l  a0,-(sp)
         cmpi.w  #NP_CRIA_Y,d1
         bhi     .longe
         movem.l (sp)+,d0-d1
-.heap:  cmpa.l  #NP_REG_NOVOS,a0
+.heap:  cmpa.l  NP_C_REG_NOVOS(a1),a0
         blo     .cria
         cmpi.l  #NP_HEAP,($FF4986).l
         bhs     .cria
@@ -100,21 +272,24 @@ NpVolta:
         jsr     ($A89E).l
 .semTeste:
         endif
+        bsr     NpSolta
         move.w  (v_camX).l,d3
         addi.w  #TELA_L/2,d3
         move.w  (v_camY).l,d4
         addi.w  #TELA_A/2,d4
+        movea.l ($FF4542).l,a3
+        move.w  NP_C_BLOCOS(a3),d6
         moveq   #0,d7
         move.b  (v_npVez).l,d7              ; blocos que faltam nesta passada
         bne     .bloco
-        moveq   #NP_QTD/NP_POR_VOLTA,d7
+        move.w  d6,d7
 .bloco: subq.w  #1,d7
-        cmpi.w  #NP_QTD/NP_POR_VOLTA,d7
+        cmp.w   d6,d7
         blo     .ok
         moveq   #0,d7
 .ok:    move.b  d7,(v_npVez).l
         mulu.w  #NP_POR_VOLTA*6,d7
-        lea     (NP_VOLTA).l,a3             ; slot.w (estendido com sinal), X.w, Y.w
+        movea.l NP_C_VOLTA(a3),a3           ; slot.w (estendido com sinal), X.w, Y.w
         adda.l  d7,a3
         moveq   #NP_POR_VOLTA-1,d5
 .um:    movea.w (a3)+,a2

@@ -408,3 +408,87 @@ Hellfire 18 (era 9), combustível gasta 1/3. Teste: `testes/teste_recursos.py`.
 - Combustível: `$5B44` tira `$FF105E` (2) de `$FF10D6` a cada 256 quadros (`$FF12C0` com byte baixo 0).
 - Copilotos: no original `$FF10A5` começa em `$8A` (1, 3 e 7 presos). Em jogo novo (NEW e NEW+) ela é zerada
   (`ConfirmaSlot`) e a sala aceita todos; só a escolha forçada do meio da campanha ainda recusa os perdidos.
+
+### 12. NEW+ na Baja (05/12/2026)
+
+Segunda fase do NEW+: Baja Oil Rigs com 260 unidades novas (216 desde o início seguro de 05/12/2026) (195 soldados em campo, 47 de reforço, 8 barcos em patrulha,
+4 helicópteros em campo e 6 de reforço). A Main Rig (a pé) continua a original. `gerar_newplus.py` virou multicampanha
+(classes `Hawaii` e `Baja`; a Hawaii sai idêntica).
+
+- **Layout dos dados:** em `NP_BASE` uma tabela de 10 longs (campanha → descritor NEW+, 0 = original). Antes de cada
+  descritor, um cabeçalho de `NP_CAB` ($18) bytes: REG_INI, REG_NOVOS, REG_FIM, VOLTA, VIDA, BLOCOS (`NP_C_*`, negativos).
+  `PulaAPe` lê a tabela; `NpJogo` (Z = NEW+ em jogo) testa NP_BASE <= `$FF4542` < NP_FIM.
+- **Fluxo:** Hawaii → Baja → Main Rig → menu, slot no início da Mexico (`NP_ATE` = 3, em `FimCampanha`). No 2P a Main Rig é
+  pulada (`CampanhasAPe`), como no jogo.
+- **Vida:** quem vira objeto pega a vida da definição em `$AE48` (`move.w 4(a3),$2C(a4)`) ou do slot em `$B1FA`
+  (`move.w $C(a2),$2C(a1)`). `NpVidaDef`/`NpVidaSlot` aplicam o teto da tabela VIDA do cabeçalho: helicóptero da Baja
+  `$1A162C` (300, também usado em NY) e barco `$1A1160` ficam com 150, a do barco da Hawaii (`$1A11BE`). Só no NEW+.
+  **O teto tem de valer também para o slot (`$C`)**, e `NpVidaSlot` o aplica: a morte se decide pela vida do slot
+  (`$B5E6`: `sub.w d0,$C(a5)`, `ble` → `$B4F6`), não pela do objeto. Até 05/12/2026 só o objeto ficava com 150: depois
+  de 150 de dano ele chegava a 0, `$B7BC` (`tst.w $2C / ble`) passava a ignorar os tiros e o slot ficava com 150.
+  Era o "helicóptero quase indestrutível" da Baja (notado em jogo desde as primeiras versões). Vida 0 escrita direto no
+  objeto não mata: só um tiro mata. Teste "vida na Baja" confere a vida do slot.
+- **Dano** é fixo: Hellfire 100, Hydra 25, metralhadora 5. Objeto: `$B7B2` (`sub.w d0,$2C(a5)` em `$B7C4`, depois `$B5E6`
+  no slot, que chama `$B4F6` na morte: efeito por `$F0BC` a partir de +$32 da definição). Morte forçada pelo jogo usa
+  d0 = $7FFF (`$CCE0`) ou a vida inteira.
+- **Soldado indestrutível (`NpDano`, hookjmp `$B7C4`):** no NEW+, se o tiro mataria um soldado de reserva `$FF4F48` (P e L),
+  a reserva está ocupada e o heap tem menos de 1 KB (sem animação avulsa), o tiro passa sem efeito. Teste
+  "soldado sem animação não morre": 0 de 9 morrem preso, 31 de 41 depois. M usa outra tabela (`$1A2DF6`, reserva `$FF4F50`).
+- **Tiles de sprite** são o gargalo dos veículos: cada objeto pede VRAM (`$D434` → `$A56E`), livres em `$FF498A` (de `$527`).
+  Barco da Baja 68 tiles e 528 bytes de heap, helicóptero 92 e 848, soldado 4 e 400. Falta de tile não trava: o objeto não nasce.
+  `newplus_heap_baja.json` guarda heap e tiles medidos (`medir_newplus.py --campanha 1`).
+- **Terreno:** altura por `$CE40`: `$FF4536` (por pedaço de 512 px) → tabela +6C do descritor → blocos 256x128 → byte por
+  célula de 8 px. Na Baja o mar é -16; plataformas e terra 0. `gerar_terreno.py` gera `newplus_terreno_baja.png`.
+- **Geometria da Baja:** costa NE x 2048-3576, y 0-760; plataforma oeste 256-1272 x 1664-2168; leste 2304-2808 x
+  1664-1912; norte 1280-1784 x 640-888; o jogador começa em (3352, 56).
+- **Lentidão** (`patch/medir_lentidao.py`, núcleo Wide): `$FF12C2` sobe 1 por volta do laço principal (`$FF2EF8` é vblank e
+  não serve); o jogo roda a 60 e cai para 30 quando a volta não cabe. A 100% de CPU o NEW+ fica em ~35 por segundo (a Baja
+  original, 44-58); a 500% (`genesis_plus_gx_wide_overclock`), 57-60, com quedas de até 3 s na plataforma leste, como o
+  original. A 400% (critério do projeto: sem lentidão), 59-60 em todo lugar menos a plataforma leste: 4 s de 23 abaixo de 50,
+  no máximo 3 seguidos (a Baja original a 400% também cai ali, 2 s). Tiro alternado dos soldados não foi preciso.
+- **Critério 100/400/500% (05/12/2026):** bateria inteira (`MD_OC=400 python testes/teste_X.py ROM`) passa nas três
+  velocidades. Lentidão a 400%: Hawaii NEW+ 59-60 em 9 partes do mapa, menos uma (parte 8, 3 s seguidos abaixo de 50);
+  Baja na plataforma leste, como acima. A 100%, ~30-50 (lento, sem crash).
+- Testes que contavam quadros fixos quebravam com overclock (o jogo anda mais por quadro): `teste_abertura` espera o
+  passo da abertura (`$FF05AA`), não o quadro 1560.
+- Soldado que encosta no que não deve (`$C6D0` → `$F238` → `$B486`) é destruído sem dano: aí `NpDano` não age e ele some
+  sem animação como no original. Raro (2 de 33 no pior caso). Contadores de depuração: `-D NP_DANO_LOG=1`
+  ($FFFF14 tiros letais aplicados, $FFFF16 barrados).
+- Teste de vitória: forçar `$FF12FC = $2E` logo na entrada da fase (estado 0 ou 2) é desfeito pelo jogo; `vence()` espera.
+- **Convés (05/12/2026, pedido ao ver soldados na água e na parede):** o mapa de altura dá 0 ao convés e também à lateral e às pernas da plataforma (o losango inteiro), e a borda não bate com o desenho. `patch/gerar_conves.py` sobrevoa as plataformas na Baja original, espera a câmera parar (ela passa do ponto e volta; `$FF1382+$4A/+$48` = câmera X/Y, tela = mundo − câmera para Z = 0) e marca como convés a célula de 8 px com 60% ou mais do cinza do piso (98,101,98 / 139,137,139 / 172,170,172 / 205,206,205). Dentro das caixas das plataformas o terreno fica 3 só no convés e 0 no resto. Rodar depois do `gerar_terreno.py`. Os grupos fixos e a grade das plataformas saíram: `CONVES` + `enche()` põe esquadras de 2 a 4 sempre no maior vazio do piso (sorteado entre os 15% maiores), cada uma com abertura de 24-46 px, membros em ângulo ao acaso e a 12+ px da beira (senão viram fila na borda dos buracos). Os grupos concentrados esgotavam as janelas do meio da plataforma oeste (76 bytes) e bloqueavam o resto do convés, que tinha 5-9 KB livres. O teto é o heap por janela da câmera: ~20 soldados novos por janela (400 bytes cada; o jogo só cria com 2304 livres). Preferiu-se manter a densidade a diminuir o raio de criação (265x175) ou trocar barcos e helicópteros por soldados. Resultado: oeste 57, norte 14, leste 18; Baja com 237 novas (185 em campo). Teste "soldados no convés": 62 vistos nas plataformas, 0 fora do piso.
+- Testes novos em `teste_newplus.py`: "vida na Baja" e caos na Baja (1P, 2P, wide) conferindo vida <= 150 e barco só na água.
+- **Reforço sai dos destroços, um de cada vez (05/12/2026, pedido em teste):** o gatilho "ativa unidade" (ação 02 do
+  interpretador `$B7D6`, salto em `$B820`+ação) chama `$B372`: se `(8(slot) & $70) == $40` e o bit 3 estava livre, liga o
+  bit 3 (ativo), cria o objeto por `$B2B8` (só se o pedaço `$A(slot)` está entre os 4 carregados em `$FF468C`; ele cai em
+  `$B1B0`/`NpCria`) e dispara o evento 2 da unidade (`$B914`). A outra chamada de `$B372` é `$5D80`, a do helicóptero do
+  jogador (`$FF1240`). `NpAtiva` (hookjmp `$B372`) põe na fila o soldado novo dormente (registro entre REG_NOVOS e REG_FIM,
+  sem o bit 7 de `9(slot)`, que é móvel): liga o **bit 2 do byte 8 do slot**, que o jogo não usa (bit 0 e 1 usados, 3 ativo,
+  4 morrendo, 5 destruído — `$B3A0` —, 6 existe, 7 testado em `$B914`). `NpSolta` (de `NpVolta`, quando `$FF12C2` é múltiplo
+  de 32: ~0,5 s a 60 voltas/s) solta o primeiro da lista NP_C_ESPERA (cabeçalho -$1C: .w n, n slots.w). Perto da câmera, só
+  com 2304 bytes livres, e se não virou objeto (faltam tiles de sprite, `$FF498A`) volta para a fila; longe, só ativa.
+  **Sem efeito ao surgir.** O jogo não tem animação de surgir (soldado original de reforço só aparece). Primeira versão
+  usou `$1A2F14` como "poeira": é a **animação de morte do soldado a pé da Main Rig** (definição `$1A0D7E`, só no
+  descritor da campanha 2); na Hawaii os tiles dela não estavam carregados e pareciam poeira bege, na Baja apareceu o
+  soldado gigante morrendo (visto em jogo ao destruir o tanque branco, slot 13). Efeito de outra fase mostra tiles que não
+  estão carregados: não usar. `$1A2CA4` (impacto de metralhadora no chão, reserva `$FF4F40`) é seguro mas é um brilho de
+  tiro. `F0BC` recebe A4 = efeito, D0/D1/D2 = X/Y/Z, A2 = posição.
+  **Onde fica a ruína:** o retângulo do registro do prédio (+4..+A, células de 8 px) não é o desenho. Prédio e ruína ficam
+  no **centro dele, um pouco à esquerda** (Hawaii 79 ≈ −0,15 da largura, Baja 13 ≈ −0,115, Baja 38 ≈ −0,08) e de 0 a +0,12
+  da altura para baixo. Fotos antes/depois: tanque branco da Baja `$0E6618` slot 13, prédio 38 da Baja, prédio 79 da Hawaii.
+  **Na tela larga (núcleo wide) a tela tem 40 px a mais à esquerda: tela X = mundo X − v_camX + 40.** A 2ª versão esqueceu
+  esses 40 nas fotos, concluiu "metade direita" e pôs os soldados fora da cratera (apontado sobre a própria foto).
+  O gerador põe os soldados de `PREDIOS` numa elipse em (centro − 0,12 L, centro + 0,05 A), raios 0,22 L e 0,18 A, longe
+  dos outros, sorteados à parte (`random.Random(SEMENTE*1000+1)`): o resto do mapa sai igual (Hawaii: só esses 26
+  mudaram). O prédio 55 da Baja (plataforma leste) fica todo sobre "água" no mapa de altura: soldado no chão mais perto.
+  Para conferir se um sprite aparece: salvar estado, mover só ele (posição +600), rodar 4 quadros e comparar as telas.
+  O soldado é 6x12 px e escuro: na cratera da Hawaii quase não se vê, mas está lá.
+  A primeira versão punha os soldados 12-34 px fora do retângulo, até 50 px da ruína: "nos arredores".
+  A estrutura destruída não tem contador de tempo (`$14` zera e fica); por isso a cadência usa `$FF12C2`.
+  Teste "reforço dos destroços" (Hawaii prédio 0, Baja prédio 13; confere que nasce dentro da ruína): monta uma ROM com `-D NP_TESTE=1` e `--bps` à parte.
+- **Início seguro na Baja (05/12/2026, pedido em teste: "já aparece cercado e tomando tiro"):** `SEGURO = 340` px em volta
+  de INICIO (3352, 56), sem inimigo novo em campo (a tela inicial inteira cabe no raio). Reforço dormente de prédio perto
+  dali continua (só aparece se ele destruir o prédio). Saíram 21 soldados (185 → 164 em campo). Do jogo original ficam a
+  torre `$1A219E` em (3056, 176) e o tanque `$1A1746` em (3144, 408): pairando logo acima da fragata, a Baja original
+  também perde ~400 de vida em 30 s. Parado no convés da fragata (estado 6, Z = 0) nada acerta. Teste "início da Baja livre".
+- A câmera anda ~4 px por quadro atrás do helicóptero teleportado e passa do ponto; com o helicóptero no estado 6 ela
+  chega a ficar presa no canto (40, 0) antes de vir. Em teste, espere ela parar **e** estar perto do alvo.

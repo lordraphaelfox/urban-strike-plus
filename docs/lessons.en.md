@@ -107,3 +107,58 @@ With the game open, even paused, you can read the core's memory inside the Retro
 then I removed one item at a time from the game's lists until the bug went away.
 
 When you copy a game record to another place in the ROM, check whether any code reads **before** it (a negative offset).
+
+## A vblank counter doesn't measure slowdown (Urban Strike, 2026-12-05)
+
+To measure slowdown, use a counter from the game's main loop, not the vblank one: the vblank counter goes up 60 per
+second even when the game runs at 30. Find it by comparing two RAM snapshots 60 frames apart, idle and in combat: the
+loop counter goes up 60 when the game is light and less when it's heavy. And a state forced into RAM right at stage entry
+(mission end, for example) can be undone by the initialization: wait for the stage to start before writing.
+
+## mdtest: a core option nobody asked for (2026-12-05)
+
+Genesis Plus GX Wide reads the variable's `value` even when the frontend answers False. `mdtest` left the value from the
+previous question in place: with `overclock = 400`, the next option (extra columns) also became 400 and the screen came
+out 1472 px wide. Fixed (`value = None` when the option doesn't exist). Any core option passed to `MD` before this may
+have leaked into others.
+
+A test with a fixed frame ("at frame 1560 the N hasn't shown up yet") breaks with overclock: the game does more per
+frame. Wait for the game's state (step counter, flag), not a frame number.
+
+A height map isn't the drawing: in Baja the "ground" (height 0) includes the walls and legs of the platforms, and an
+enemy placed there shows up in the water or on the side. To put someone "on top" of something, take the mask from the
+screen itself (floor color, world = screen + camera) and check with a test. When teleporting the helicopter to take a
+photo, the camera overshoots and comes back: wait for it to stand still (several frames with the same value) before the
+screenshot; see `gerar_conves.py`.
+
+## A test hook that reads RAM: RAM doesn't start at zero (2026-12-05)
+
+An `ifdef NP_TESTE` that swapped the effect for an address read from `$FFFF18` "if not zero" crashed the game with an
+address error on first use: the game leaves `$FFFFFFFF` there. In the test it looked like the loop had hung. Before
+calling it a hang, read the vector and the exception frame (`$FFFF00` and the stack saved at `$FF0000+60` by `Diag`): the
+PC and the accessed address point at the instruction right away. Test hooks only with a value the test itself writes,
+and removed afterwards.
+
+## A sprite or effect from another stage: its tiles aren't loaded (2026-12-05)
+
+In Urban Strike each stage loads only its own sprites into VRAM. I picked as "dust" an effect that, tested in Hawaii,
+looked like a beige column; it was the death animation of the Main Rig foot soldier, and in Baja it showed up as a giant
+soldier dying. Before using an object or effect from the game, find where the game itself uses it (references to the
+address) and check it belongs to the same stage; and test the visual **in the stage where the player will see it**, with
+an image big enough to recognize. For the same reason, the position of a game object "next to the building" is measured
+on screen: the rectangle stored in the record isn't the drawing.
+
+## Wide screen photos: add the 40 px on the left (2026-12-05)
+
+On the wide core the screen is 400 px and starts 40 px before the camera: screen X = world X − v_camX + 40. Marking
+rectangles or positions on a photo without those 40 leads to wrong conclusions about where things are drawn (in Urban
+Strike, the ruin seemed to be in the right half of the building, and the reinforcement soldiers ended up outside the
+crater). Before drawing a conclusion from a marked photo, check the mark against a known object (the helicopter itself).
+
+## A value the game keeps twice: change every copy, not just the one you see (2026-12-05)
+
+The game can keep the same number in two places and use each for something different. In Urban Strike the object's
+health (`$2C`) accepts or refuses a shot, but death is decided by the slot's health (`$C`). The mod only lowered the
+object's: after half the damage the object sat at 0, refused shots, and the helicopter never died. When changing a game
+value, look for whoever else reads it (a read watch in `mdtrace`, or the whole routine up to the death) and test the end
+result (the enemy dies), not just the number written.

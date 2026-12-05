@@ -1,6 +1,6 @@
-"""Mede o heap e os tiles livres da Hawaii NEW+ numa grade de posições da câmera.
+"""Mede o heap e os tiles livres de uma campanha NEW+ numa grade de posições da câmera.
 
-python medir_newplus.py ROM SAIDA.json [--resumo]
+python medir_newplus.py ROM SAIDA.json [--campanha N]   (padrão 0, Hawaii)
 Para refazer newplus_heap.json: gerar_newplus.py --vazio, mdpatch, este script, gerar_newplus.py.
 """
 import json
@@ -12,7 +12,10 @@ import us  # noqa: E402
 
 PASSO = 192
 md = us.abrir(sys.argv[1])
+CAMP = int(sys.argv[sys.argv.index('--campanha') + 1]) if '--campanha' in sys.argv else 0
 us.ate_menu(md); us.marca_plus(md); us.abre_slots(md)
+if CAMP:
+    md.w16(0xFF10C2, CAMP)
 us.ate_tela(md, us.voando, max_frames=8000); md.run(80, "UP")
 CAMX, CAMY, VIDA = 0xFF1374, 0xFF1372, 0x2C
 
@@ -27,9 +30,13 @@ def cuida():
 
 
 res, fora = [], 0
-ys = list(range(PASSO, 2500, PASSO))
+D = md.r32(0xFF4542)
+_r = Path(sys.argv[1]).read_bytes()
+LARG, ALT = int.from_bytes(_r[D + 0xE:D + 0x10], 'big') * 8, int.from_bytes(_r[D + 0xC:D + 0xE], 'big') * 8
+print('campanha', CAMP, 'descritor', hex(D), LARG, 'x', ALT)
+ys = list(range(PASSO, ALT - 60, PASSO))
 for j, y in enumerate(ys):
-    xs = list(range(PASSO, 3500, PASSO))
+    xs = list(range(PASSO, LARG - 84, PASSO))
     for x in xs if j % 2 == 0 else xs[::-1]:
         for _ in range(60):                     # caiu: espera o próximo helicóptero
             if us.voando(md) and md.r32(0xFF49B4) and md.r16(0xFF12FC) < 0x26:

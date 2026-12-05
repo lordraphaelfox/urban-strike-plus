@@ -122,7 +122,12 @@ class MD:
         from mdtool import ler_rom  # aceita .zip/.smd
 
         self.rom_bytes, self.rom_nome = ler_rom(rom)
-        self.opcoes = {k.encode(): v.encode() for k, v in (opcoes or {}).items()}
+        opcoes = dict(opcoes or {})
+        oc = os.environ.get("MD_OC")                # MD_OC=400: CPU Speed (overclock) do Genesis Plus GX
+        if oc:
+            for k in ("genesis_plus_gx_overclock", "genesis_plus_gx_wide_overclock"):
+                opcoes.setdefault(k, oc.rstrip("%"))
+        self.opcoes = {k.encode(): v.encode() for k, v in opcoes.items()}
         self.frame = 0
         self.botoes: set[tuple[int, int]] = set()   # (porta, id do RetroPad)
         self._fmt = 2  # RGB565 até o núcleo dizer outra coisa
@@ -193,6 +198,7 @@ class MD:
             if v.key in self.opcoes:
                 v.value = self.opcoes[v.key]
                 return True
+            v.value = None      # o Wide lê value mesmo com False: sem isto herda a opção anterior
             return False
         return False
 

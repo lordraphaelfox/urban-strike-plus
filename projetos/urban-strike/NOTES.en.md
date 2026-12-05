@@ -349,3 +349,105 @@ Test: `testes/teste_recursos.py`.
 - Fuel: `$5B44` takes `$FF105E` (2) from `$FF10D6` every 256 frames (`$FF12C0` with low byte 0).
 - Co-pilots: in the original `$FF10A5` starts at `$8A` (1, 3 and 7 locked). A new game (NEW and NEW+) clears it (`ConfirmaSlot`) and the room accepts
   everyone; only the forced choice in mid-campaign still refuses the lost ones.
+
+### 12. NEW+ in Baja (2026-12-05)
+
+Second NEW+ stage: Baja Oil Rigs with 260 new units (216 since the safe start of 2026-12-05) (195 soldiers on the field, 47 as
+reinforcements, 8 boats on patrol, 4 helicopters on the field and 6 as reinforcements). The Main Rig (on foot) stays original.
+`gerar_newplus.py` became multi-campaign (classes `Hawaii` and `Baja`; Hawaii comes out identical).
+
+- **Data layout:** at `NP_BASE`, a table of 10 longs (campaign → NEW+ descriptor, 0 = original). Before each descriptor, a
+  header of `NP_CAB` bytes: REG_INI, REG_NOVOS, REG_FIM, VOLTA, VIDA, BLOCOS, ESPERA (`NP_C_*`, negative offsets).
+  `PulaAPe` reads the table; `NpJogo` (Z = NEW+ in play) tests NP_BASE <= `$FF4542` < NP_FIM.
+- **Flow:** Hawaii → Baja → Main Rig → menu, slot at the start of Mexico (`NP_ATE` = 3, in `FimCampanha`). In 2P the Main Rig
+  is skipped (`CampanhasAPe`), as in the game.
+- **Health:** an object takes its health from the definition at `$AE48` (`move.w 4(a3),$2C(a4)`) or from the slot at `$B1FA`
+  (`move.w $C(a2),$2C(a1)`). `NpVidaDef`/`NpVidaSlot` apply the cap from the header's VIDA table: the Baja helicopter
+  `$1A162C` (300, also used in NY) and boat `$1A1160` get 150, the Hawaii boat's health (`$1A11BE`). NEW+ only.
+  **The cap must also apply to the slot (`$C`)**, and `NpVidaSlot` does it: death is decided by the slot's health
+  (`$B5E6`: `sub.w d0,$C(a5)`, `ble` → `$B4F6`), not the object's. Until 2026-12-05 only the object got 150: after 150
+  damage it reached 0, `$B7BC` (`tst.w $2C / ble`) started ignoring shots and the slot kept 150. That was the "almost
+  indestructible" Baja helicopter (noticed in play since the first versions). Writing 0 straight into the object's health
+  doesn't kill it: only a shot does. The "vida na Baja" test checks the slot's health.
+- **Damage** is fixed: Hellfire 100, Hydra 25, machine gun 5. Object: `$B7B2` (`sub.w d0,$2C(a5)` at `$B7C4`, then `$B5E6`
+  on the slot, which calls `$B4F6` on death: effect via `$F0BC` from +$32 of the definition). A death forced by the game
+  uses d0 = $7FFF (`$CCE0`) or the full health.
+- **Indestructible soldier (`NpDano`, hookjmp `$B7C4`):** in NEW+, if a shot would kill a soldier whose death animation uses
+  reserve `$FF4F48` (P and L), the reserve is busy and the heap has less than 1 KB (no loose animation), the shot does
+  nothing. Test "soldado sem animação não morre": 0 of 9 die while blocked, 31 of 41 afterwards. M uses another table
+  (`$1A2DF6`, reserve `$FF4F50`).
+- **Sprite tiles** are the bottleneck for vehicles: each object asks for VRAM (`$D434` → `$A56E`), free count at `$FF498A`
+  (out of `$527`). Baja boat 68 tiles and 528 heap bytes, helicopter 92 and 848, soldier 4 and 400. Running out of tiles
+  doesn't crash: the object just isn't created. `newplus_heap_baja.json` keeps measured heap and tiles
+  (`medir_newplus.py --campanha 1`).
+- **Terrain:** height via `$CE40`: `$FF4536` (per 512 px piece) → descriptor table +6C → 256x128 blocks → one byte per 8 px
+  cell. In Baja the sea is -16; platforms and land 0. `gerar_terreno.py` builds `newplus_terreno_baja.png`.
+- **Baja geometry:** NE coast x 2048-3576, y 0-760; west platform 256-1272 x 1664-2168; east 2304-2808 x 1664-1912; north
+  1280-1784 x 640-888; the player starts at (3352, 56).
+- **Slowdown** (`patch/medir_lentidao.py`, Wide core): `$FF12C2` goes up 1 per main loop pass (`$FF2EF8` is vblank and is no
+  use); the game runs at 60 and drops to 30 when a pass doesn't fit. At 100% CPU, NEW+ runs at ~35 per second (original Baja
+  44-58); at 500% (`genesis_plus_gx_wide_overclock`), 57-60, with drops of up to 3 s on the east platform, like the original.
+  At 400% (project criterion: no slowdown), 59-60 everywhere except the east platform: 3 s out of 23 below 50, at most 3 in a
+  row (original Baja at 400% also drops there, 2 s). Staggered soldier fire wasn't needed.
+- **100/400/500% criterion (2026-12-05):** the whole test battery (`MD_OC=400 python testes/teste_X.py ROM`) passes at all
+  three speeds. Slowdown at 400%: Hawaii NEW+ 59-60 in 9 parts of the map except one (part 8, 3 s in a row below 50); Baja
+  on the east platform, as above. At 100%, ~30-50 (slow, no crash).
+- Tests that counted fixed frames broke with overclock (the game does more per frame): `teste_abertura` waits for the title
+  sequence step (`$FF05AA`), not frame 1560.
+- A soldier touching something it shouldn't (`$C6D0` → `$F238` → `$B486`) is destroyed without damage: `NpDano` doesn't act
+  and it vanishes without animation, as in the original. Rare (2 of 33 in the worst case). Debug counters:
+  `-D NP_DANO_LOG=1` ($FFFF14 lethal shots applied, $FFFF16 blocked).
+- Victory test: forcing `$FF12FC = $2E` right at stage entry (state 0 or 2) gets undone by the game; `vence()` waits.
+- **Deck (2026-12-05, after soldiers showed up in the water and on the walls):** the height map gives 0 to the deck and also
+  to the side and legs of the platform (the whole diamond), and the edge doesn't match the drawing. `patch/gerar_conves.py`
+  flies over the platforms in the original Baja, waits for the camera to stop (it overshoots and comes back;
+  `$FF1382+$4A/+$48` = camera X/Y, screen = world − camera for Z = 0) and marks as deck each 8 px cell with 60% or more of the
+  floor gray (98,101,98 / 139,137,139 / 172,170,172 / 205,206,205). Inside the platform boxes the terrain is 3 only on the
+  deck and 0 elsewhere. Run after `gerar_terreno.py`. Fixed groups and the platform grid are gone: `CONVES` + `enche()`
+  places squads of 2 to 4 always in the largest empty spot of the floor (drawn among the largest 15%), each 24-46 px wide,
+  members at random angles and 12+ px from the edge (otherwise they line up along the holes). The packed groups used up the
+  windows in the middle of the west platform (76 bytes) and blocked the rest of the deck, which had 5-9 KB free. The ceiling
+  is heap per camera window: ~20 new soldiers per window (400 bytes each; the game only creates with 2304 free). Density was
+  kept rather than shrinking the creation radius (265x175) or trading boats and helicopters for soldiers. Result: west 57,
+  north 14, east 18; Baja with 237 new (185 on the field). Test "soldados no convés": 62 seen on the platforms, 0 off the
+  floor.
+- New tests in `teste_newplus.py`: "vida na Baja" and chaos runs in Baja (1P, 2P, wide) checking health <= 150 and boats
+  only on water.
+- **Reinforcements come out of the rubble one at a time (2026-12-05, requested in testing):** the "activate unit" trigger
+  (action 02 of the interpreter `$B7D6`, jump at `$B820`+action) calls `$B372`: if `(8(slot) & $70) == $40` and bit 3 was
+  clear, it sets bit 3 (active), creates the object via `$B2B8` (only if piece `$A(slot)` is among the 4 loaded in
+  `$FF468C`; it lands in `$B1B0`/`NpCria`) and fires the unit's event 2 (`$B914`). The other caller of `$B372` is `$5D80`,
+  the player's helicopter (`$FF1240`). `NpAtiva` (hookjmp `$B372`) queues the dormant new soldier (record between REG_NOVOS
+  and REG_FIM, without bit 7 of `9(slot)`, which means mobile): it sets **bit 2 of slot byte 8**, unused by the game (bits 0
+  and 1 used, 3 active, 4 dying, 5 destroyed, `$B3A0`, 6 exists, 7 tested at `$B914`). `NpSolta` (from `NpVolta`, when
+  `$FF12C2` is a multiple of 32: ~0.5 s at 60 passes/s) releases the first one in the NP_C_ESPERA list (header -$1C: .w n,
+  n slots.w). Near the camera, only with 2304 bytes free, and if it didn't become an object (missing sprite tiles,
+  `$FF498A`) it goes back to the queue; far away, it just activates.
+  **No spawn effect.** The game has no spawn animation (an original reinforcement soldier just appears). The first version
+  used `$1A2F14` as "dust": it's the **death animation of the Main Rig foot soldier** (definition `$1A0D7E`, only in the
+  campaign 2 descriptor); in Hawaii its tiles weren't loaded and it looked like beige dust, in Baja it showed a giant soldier
+  dying (seen in play after destroying the white tank, slot 13). An effect from another stage shows tiles that aren't
+  loaded: don't use it. `$1A2CA4` (machine gun ground impact, reserve `$FF4F40`) is safe but is a gunfire sparkle.
+  `F0BC` takes A4 = effect, D0/D1/D2 = X/Y/Z, A2 = position.
+  **Where the ruin is:** the rectangle in the building record (+4..+A, 8 px cells) isn't the drawing. Building and ruin sit
+  in the **middle of it, slightly to the left** (Hawaii 79 ≈ −0.15 of the width, Baja 13 ≈ −0.115, Baja 38 ≈ −0.08) and
+  0 to +0.12 of the height down. Before/after photos: Baja white tank `$0E6618` slot 13, Baja building 38, Hawaii building 79.
+  **On the wide screen (wide core) the screen has 40 extra px on the left: screen X = world X − v_camX + 40.** The second
+  version forgot those 40 in the photos, concluded "right half" and put the soldiers outside the crater (pointed out on the
+  photo itself). The generator places the `PREDIOS` soldiers in an ellipse at (center − 0.12 W, center + 0.05 H), radii
+  0.22 W and 0.18 H, away from the others, drawn separately (`random.Random(SEMENTE*1000+1)`): the rest of the map comes
+  out the same (Hawaii: only those 26 changed). Baja building 55 (east platform) sits entirely over "water" in the height
+  map: nearest ground soldier instead. To check whether a sprite shows: save state, move only that object (position +600),
+  run 4 frames and compare screens. The soldier is 6x12 px and dark: in the Hawaii crater it's hard to see, but it's there.
+  The first version put the soldiers 12-34 px outside the rectangle, up to 50 px from the ruin: "around it".
+  A destroyed structure has no timer (`$14` goes to zero and stays); that's why the pacing uses `$FF12C2`.
+  Test "reforço dos destroços" (Hawaii building 0, Baja building 13; checks it spawns inside the ruin): builds a ROM with
+  `-D NP_TESTE=1` and a separate `--bps`.
+- **Safe start in Baja (2026-12-05, requested in testing: "it starts surrounded and taking fire"):** `SEGURO = 340` px around
+  INICIO (3352, 56), no new enemy on the field (the whole starting screen fits in the radius). Dormant building
+  reinforcements near there stay (they only appear if the building is destroyed). 21 soldiers removed (185 → 164 on the
+  field). From the original game, the turret `$1A219E` at (3056, 176) and the tank `$1A1746` at (3144, 408) stay: hovering
+  just above the frigate, the original Baja also loses ~400 health in 30 s. Sitting on the frigate deck (state 6, Z = 0)
+  nothing hits. Test "início da Baja livre".
+- The camera moves ~4 px per frame behind a teleported helicopter and overshoots; with the helicopter in state 6 it can get
+  stuck in the corner (40, 0) before coming. In tests, wait for it to stop **and** be near the target.

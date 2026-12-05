@@ -40,7 +40,8 @@ def main():
     def plus():
         v = md.vram()
         return sum(ab <= int.from_bytes(v[0xC000 + 2 * k:0xC002 + 2 * k], "big") & 0x7FF < txt for k in range(2048))
-    md.run(1560)                                        # URA já estão na tela, o N não
+    while md.r32(PASSO) < 545 and md.frame < 6000:      # URA já estão na tela, o N (passo 549) não;
+        md.run(1)                                       # por passo, não por quadro: com overclock chega antes
     antes = md.save_state()
     assert plus() == 0, "PLUS antes do N"
     cores = []

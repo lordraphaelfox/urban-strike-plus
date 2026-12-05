@@ -2,7 +2,7 @@
 
 [English](README.md) | **Português**
 
-Mod do Urban Strike de Mega Drive com 2 jogadores, widescreen, save e uma campanha com mais inimigos. Versão 0.9.3 beta.
+Mod do Urban Strike de Mega Drive com 2 jogadores, widescreen, save e uma campanha com mais inimigos. Versão 0.9.4 beta.
 
 ![Abertura do jogo com o PLUS ao lado de STRIKE](imagens/abertura.png)
 
@@ -27,7 +27,7 @@ O arquivo tem 25 KB e traz só as mudanças. Para jogar você precisa da sua pr�
 - **Pouso livre.** Dá para pousar nos pontos de resgate sem ninguém a bordo. Pousar na base reabastece tudo.
 - **6 botões.** O controle de 6 já vem ligado. Com ele, o helicóptero só pousa quando você aperta Y.
 - **Copilotos.** Dá para começar um jogo novo com qualquer um deles. No original, três ficam bloqueados.
-- **NEW+.** A Hawaii com 291 inimigos a mais: 251 no mapa e 40 de reforço, que saem dos prédios destruídos. Para aguentar, o helicóptero leva 180 foguetes em vez de 60, 18 mísseis em vez de 9 e gasta um terço do combustível.
+- **NEW+.** A Hawaii e a Baja Oil Rigs com inimigos a mais: 291 na Hawaii e 216 na Baja, contando os reforços que saem um a um dos prédios destruídos. Os helicópteros inimigos da Baja têm metade da vida, a mesma do barco da Hawaii, e a fragata onde você começa fica livre de inimigo novo em volta. Para aguentar, o helicóptero leva 180 foguetes em vez de 60, 18 mísseis em vez de 9 e gasta um terço do combustível.
 
 ![Praia da Hawaii no NEW+, com a mira do segundo jogador](imagens/praia.png)
 
@@ -108,9 +108,9 @@ No menu, aperte **A** até aparecer **NEW+**.
 
 ## O que ainda falta e o que pode dar errado
 
-- O NEW+ só tem a Hawaii. Quando você vence, o jogo volta ao menu. Quero levar o NEW+ às outras fases de voo, sem data.
-- Se você jogou a versão 0.9, o pouso salvo no NEW+ não vale mais. O slot recomeça do início da Hawaii.
-- Nos combates grandes do NEW+ o jogo pode ficar lento.
+- O NEW+ tem a Hawaii e a Baja Oil Rigs. Depois da Baja vem a Main Rig original, a pé, e então o jogo volta ao menu. Quero levar o NEW+ às outras fases de voo, sem data.
+- Se você jogou uma versão anterior, o pouso salvo no NEW+ não vale mais. O slot recomeça do início da Hawaii.
+- Nos combates grandes do NEW+ o jogo pode ficar lento. No RetroArch, o CPU Speed do núcleo Genesis Plus GX Wide em 400% resolve.
 - Tive um travamento na Hawaii, com 2 jogadores, depois de trocar para o helicóptero maior. Nunca consegui repetir. Por isso o mod tem uma tela de diagnóstico: se ela aparecer, tire uma foto e abra uma [Issue](../../issues).
 - No widescreen, algum objeto muito largo pode surgir já dentro da borda.
 
