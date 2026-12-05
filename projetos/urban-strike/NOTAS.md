@@ -366,6 +366,13 @@ Mudou um grupo: rodar `gerar_newplus.py`, `mdpatch.py --testar`. `--mapa FUNDO S
 - **Save:** `R_PLUS` no registro; `R_PVER` invalida só o pouso quando os dados mudam. Para caber na SRAM,
   `NpZeraLivre` limpa o heap livre (mapa de bits `$FF48C2`) e `NpTiraPonteiros` tira da RAM o que a ROM já diz.
 - **Vitória:** volta ao menu ($6FB8, desfazendo a pilha de `$6FF4`); o slot fica no início da Hawaii.
+- **Ruínas (mapa virando lixo, corrigido em 04/12/2026):** ao destruir um prédio com o bit 2 de `$19(nó)`, `$A8FC` faz
+  `8(nó) -= 16`: a peça das ruínas fica nos 16 bytes ANTES do registro. O gerador copiava 6 registros sem eles, e o prédio em
+  (572, 728) enchia os dois planos com um tile só. As cópias certas ficam no fim dos dados e `NP_VERSAO` é calculada antes
+  delas, para os pousos já salvos continuarem valendo. `teste_newplus.py` (caso "ruínas") confere.
+- **Animação de morte:** `$F0BC` cria o efeito a partir da tabela do inimigo (+$32 da definição): +0 = reserva (`$FF4F20` + 8n,
+  quantidades em `$1A2956`) ou, se 0, +4 = objeto avulso. O soldado comum (P e L) usa a reserva `$FF4F48`, que tem **um** objeto:
+  no NEW+ 40% deles sumiam sem animação. `NpMorte` cria um avulso quando ela está vazia e há 1 KB livre no heap.
 - **Patrulha:** roteiro de pares (quadros, botões). Soldado anda 0,3 px/quadro, gira 180° em 64 quadros; para ao ver o jogador.
 - As caixas do jogo original já dão recarga completa ($FB04/$FB16/$FB24) e pontos não dão vida: nada a fazer.
 - A fonte do jogo não tem "+": tiles próprios (`MaisPequeno`, `MaisGrande`).

@@ -99,3 +99,11 @@ cutting enemies. Side effect: the heap fills with garbage and the compressed sav
 
 `teste_guincho` found cargo with fixed seeds; P2's crosshair limits changed, the runs took another course and it failed with no defect. Use randomness once to find out **where** the state happens, then take the game
 straight there through RAM in the test (from several minutes to 1 s).
+
+## A bug only the player sees: read the RAM from their emulator
+
+With the game open, even paused, you can read the core's memory inside the RetroArch process, find the 68000 RAM and write it into the test bench
+(`md.write`, up to the mod's own RAM) on the same stage. Hours of attempts had not reproduced the NEW+ map corruption. This did it in seconds, and
+then I removed one item at a time from the game's lists until the bug went away.
+
+When you copy a game record to another place in the ROM, check whether any code reads **before** it (a negative offset).

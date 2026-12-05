@@ -9,7 +9,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
-DADOS = {"steve_mapas.bin": (0x20289A, 10404), "steve_tiles.bin": (0x20513E, 2912)}     # o exportar.py atualiza
+DADOS = {"steve_mapas.bin": (0x2028D4, 10404), "steve_tiles.bin": (0x205178, 2912)}     # o exportar.py atualiza
 
 with tempfile.TemporaryDirectory() as t:
     rom = Path(t) / "mod.bin"

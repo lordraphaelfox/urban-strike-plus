@@ -2,7 +2,7 @@
 
 **English** | [Português](README.pt-BR.md)
 
-A mod for Urban Strike on the Mega Drive / Genesis, with 2 players, widescreen, saves and a campaign with more enemies. Version 0.9.2 beta.
+A mod for Urban Strike on the Mega Drive / Genesis, with 2 players, widescreen, saves and a campaign with more enemies. Version 0.9.3 beta.
 
 ![Title screen with PLUS next to STRIKE](imagens/abertura.png)
 

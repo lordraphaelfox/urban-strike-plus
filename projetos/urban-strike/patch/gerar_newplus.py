@@ -428,7 +428,9 @@ def monta():
     novo_e = {}
     for r, g in subst.items():
         novo_e[r] = poe(rom[r:r + 0x22] + grava_gatilhos(g))
+    ini_e = len(out)
     lista_e = por_pedaco([[novo_e.get(r, r) for r in x] for x in estr])
+    fim_e = len(out)
     tab_s = poe(b"".join(struct.pack(">h", s) for s in slot))
     volta = [i for i in range(len(todos)) if todos[i].perto]
     volta += [volta[-1]] * (-len(volta) % 80)       # múltiplo de NP_POR_VOLTA
@@ -443,6 +445,14 @@ def monta():
     struct.pack_into(">I", out, 0x46, lista_u)
     struct.pack_into(">I", out, 0x50, tab_s)
     struct.pack_into(">I", out, 0x54, total)
+    versao = zlib.crc32(bytes(out)) & 0xFFFF
+    # Prédio destruído: o jogo ($A8FC) usa a peça das ruínas, 16 bytes ANTES do registro. As cópias
+    # com ela vão para o fim, sem mudar nenhum outro endereço: os pousos já salvos continuam valendo.
+    certo = {a: poe(rom[r - 16:r + 0x22] + grava_gatilhos(subst[r])) + 16 for r, a in novo_e.items()}
+    for o in range(ini_e, fim_e, 2):
+        a = struct.unpack_from(">I", out, o)[0]
+        if a in certo:
+            struct.pack_into(">I", out, o, certo[a])
     (AQUI / "newplus.bin").write_bytes(out)
     (AQUI / "newplus.inc").write_text(
         "; gerado por gerar_newplus.py\n"
@@ -452,7 +462,7 @@ def monta():
         f"NP_REG_FIM      equ ${fim_novos:X}\n"
         f"NP_VOLTA        equ ${tab_v:X}         ; slot, X e Y de cada um deles\n"
         f"NP_QTD          equ {len(volta)}\n"
-        f"NP_VERSAO       equ ${zlib.crc32(bytes(out)) & 0xFFFF:X}           ; pouso salvo só vale com os mesmos dados\n",
+        f"NP_VERSAO       equ ${versao:X}           ; pouso salvo só vale com os mesmos dados\n",
         encoding="utf-8")
     ativos = sum(1 for u in novos if u.flags == 0x4B)
     print(f"{len(novos)} novas ({ativos} em campo, {len(novos) - ativos} de reforço), slots {total} bytes "

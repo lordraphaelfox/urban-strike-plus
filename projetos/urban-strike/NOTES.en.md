@@ -313,6 +313,13 @@ Hawaii with 251 more enemies in the field and 40 reinforcements (strongpoints, c
 - **Save:** `R_PLUS` in the record; `R_PVER` invalidates only the landing when the data changes. To fit in SRAM, `NpZeraLivre` clears the free heap (bitmap `$FF48C2`)
   and `NpTiraPonteiros` removes from RAM what the ROM already says.
 - **Victory:** back to the menu ($6FB8, unwinding the stack of `$6FF4`); the slot stays at the start of Hawaii.
+- **Ruins (map filling with garbage, fixed in 0.9.3):** when a building with bit 2 of `$19(node)` is destroyed, `$A8FC` does `8(node) -= 16`.
+  The ruins piece sits in the 16 bytes BEFORE the record. The generator copied 6 records without them, and the building at (572, 728) filled
+  both planes with a single tile. The right copies go at the end of the data, and `NP_VERSAO` is computed before they are added, so landings
+  saved earlier still load. The "ruínas" case in `teste_newplus.py` checks this.
+- **Death animation:** `$F0BC` creates the effect from the enemy's table (+$32 of its definition). +0 is a pool (`$FF4F20` + 8n, sizes in
+  `$1A2956`); if it is 0, +4 is a separate object. The common soldier (P and L) uses pool `$FF4F48`, which holds **one** object, so in NEW+ 40% of
+  them vanished with no animation. `NpMorte` creates a separate object when the pool is empty and 1 KB of heap is free.
 - **Patrol:** a script of (frames, buttons) pairs. A soldier walks 0.3 px/frame, turns 180° in 64 frames, and stops when he sees the player.
 - The original game's crates already refill completely ($FB04/$FB16/$FB24) and score gives no lives: nothing to do.
 - The game's font has no "+": own tiles (`MaisPequeno`, `MaisGrande`).

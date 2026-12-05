@@ -3,6 +3,8 @@
 - NEW usa a Hawaii original; NEW+ usa a nova; o modo fica guardado no slot e volta no CONTINUE.
 - Pouso salvo em NEW+ (a RAM maior ainda cabe na SRAM) e volta ao ponto, com os inimigos novos.
 - Vitória: volta ao menu, com o slot no início da Hawaii. Derrota: repete em NEW+.
+- Prédio destruído no NEW+ tem a peça das ruínas (sem ela o mapa virava lixo).
+- Soldados que morrem juntos têm cada um a sua animação.
 - 1P, 2P e widescreen: combate ao acaso pelo mapa todo, sem parar e sem a pilha chegar na RAM
   do mod. Quem morreu não volta.
 """
@@ -99,6 +101,63 @@ def derrota(rom):
     assert md.r32(DESC) == BASE
 
 
+def ruinas(rom):
+    """Prédio destruído: o jogo lê a peça das ruínas 16 bytes antes do registro; a cópia do NEW+ tem de levá-la."""
+    d = Path(rom).read_bytes()
+    w, l = (lambda a: int.from_bytes(d[a:a + 2], "big")), (lambda a: int.from_bytes(d[a:a + 4], "big"))
+
+    def regs(desc):
+        listas = [l(l(desc + 0x42) + 4 * p) for p in range(w(desc))]
+        return {l(r + 0x1E): r for q in listas if q for r in (l(q + 2 + 4 * k) for k in range(w(q)))}
+    a, b = regs(0x1A4BC6), regs(BASE)
+    assert a.keys() == b.keys() and len(a) > 100
+    ruins = [hex(e) for e in a if d[a[e] - 16:a[e] + 0x1E] != d[b[e] - 16:b[e] + 0x1E]]
+    assert not ruins, f"estruturas sem a peça das ruínas: {ruins}"
+
+
+def avulsas(md):
+    """Animações de morte criadas fora da reserva do jogo, que só tem uma (NpMorte)."""
+    n, x = 0, md.r32(0xFF49A8) & 0xFFFFFF
+    for _ in range(200):
+        if not x:
+            break
+        slot = md.r32(x + 8) & 0xFFFFFF
+        if md.r8(x + 0xE) & 0x20 and not md.r32(x + 0x40) and slot > 0xFF0000:
+            n += md.r32(md.r32(slot) & 0xFFFFFF) == 0x19D516
+        x = md.r32(x) & 0xFFFFFF
+    return n
+
+
+def mortes(rom):
+    """Três soldados comuns morrem juntos: a reserva do jogo só tem uma animação. No NEW+ todos têm a sua."""
+    md = ts.abre(rom)
+
+    def efeitos(plus, n=3):
+        md.reset(); us.ate_menu(md); md.run(30); voa(md, plus)
+        livre = md.r32(0xFF4986)
+        x, y, _ = ts.ponto(md)
+        nos, q = [], md.r32(0xFF505C)                       # fila de efeitos com hora marcada ($F1E0)
+        for _ in range(n):
+            nos.append(q); q = md.r32(q)
+        p32 = lambda a, v: md.write(a, (v & 0xFFFFFFFF).to_bytes(4, "big"))
+        p32(0xFF505C, q); p32(q + 4, 0)
+        for i, k in enumerate(nos):
+            p32(k, nos[i + 1] if i + 1 < n else 0); p32(k + 4, nos[i - 1] if i else 0)
+            p32(k + 8, 0); p32(k + 12, 0x1A2D40)            # tabela de morte do soldado comum
+            md.w16(k + 16, x + 30 * i - 30); md.w16(k + 18, y - 40); md.w16(k + 20, 0)
+        p32(0xFF5054, nos[0]); p32(0xFF5058, nos[-1]); md.w16(0xFF5064, n)
+        vistos = 0
+        for _ in range(40):
+            md.run(1)
+            vistos = max(vistos, avulsas(md) + (md.r32(0xFF4F48) == 0))
+        md.run(400)
+        assert ts.vivo(md) and md.r32(0xFF4F48) and not avulsas(md), "animação não terminou"
+        return vistos, livre, md.r32(0xFF4986)
+    a, b = efeitos(False), efeitos(True)
+    print("animações juntas: NEW", a[0], "NEW+", b[0], "heap", b[1:], end="")
+    assert a[0] == 1 and b[0] == 3, (a, b)
+
+
 def caos(rom, semente, dois, wide, quadros=40000):
     rnd = random.Random(semente)
     md = ts.abre(rom, wide); voa(md, True, dois)
@@ -107,7 +166,7 @@ def caos(rom, semente, dois, wide, quadros=40000):
     n = int.from_bytes(dados[BASE + 0x26:BASE + 0x28], "big")
     tab = int.from_bytes(dados[BASE + 0x50:BASE + 0x54], "big")
     slots = [0xFFFB56 + int.from_bytes(dados[tab + 2 * i:tab + 2 * i + 2], "big", signed=True) for i in range(168, n)]
-    mortos, f, parado, falhas, heap, prox, voos, tam = set(), 0, 0, 0, 10 ** 9, 0, 0, 0
+    mortos, f, parado, falhas, heap, prox, voos, tam, extra = set(), 0, 0, 0, 10 ** 9, 0, 0, 0, 0
     while f < quadros:
         o = md.r32(0xFF49B4)
         if us.voando(md) and o and md.r16(0xFF12FC) < 0x26:
@@ -133,6 +192,7 @@ def caos(rom, semente, dois, wide, quadros=40000):
         assert parado < 60, f"parou no quadro {f}, vetor {md.r8(0xFFFF00)}"
         heap = min(heap, md.r32(0xFF4986) * 32); falhas += md.r8(0xFF498E)
         if md.r32(DESC) == BASE and us.voando(md):
+            extra += avulsas(md) > 0
             agora = {a for a in slots if md.r8(a + 8) & 0x20}
             if len(agora) < len(mortos) - 5:
                 mortos = set()                              # fase recomeçou
@@ -148,13 +208,13 @@ def caos(rom, semente, dois, wide, quadros=40000):
                 assert md.r32(e + 0xC) == r, f"estrutura {e:X} com outro registro"
     pilha = md.read(PILHA_INI, PILHA_FIM - PILHA_INI)
     fundo = next((PILHA_INI + i for i, v in enumerate(pilha) if v != 0xA5), PILHA_FIM)
-    print(f"mortos {len(mortos)}, heap min {heap}, criações negadas {falhas}, save até {tam}, pilha até {fundo:X}, amostras em voo {voos}")
+    print(f"mortos {len(mortos)}, heap min {heap}, criações negadas {falhas}, save até {tam}, pilha até {fundo:X}, amostras em voo {voos}, com animação avulsa {extra}")
     assert fundo > PILHA_INI + 16, f"pilha chegou a {fundo:X}"
     assert voos > 200
 
 
 CASOS = {"NEW, NEW+ e CONTINUE": modos, "pouso 1P": lambda r: pouso(r, False), "pouso 2P": lambda r: pouso(r, True),
-         "vitória": vitoria, "derrota": derrota}
+         "vitória": vitoria, "derrota": derrota, "ruínas": ruinas, "mortes juntas": mortes}
 for _s, _d, _w in ((1, False, False), (2, True, False), (3, False, True), (4, False, False), (5, True, True), (6, False, False)):
     CASOS[f"caos {_s} {'2P' if _d else '1P'}{' wide' if _w else ''}"] = lambda r, s=_s, d=_d, w=_w: caos(r, s, d, w)
 

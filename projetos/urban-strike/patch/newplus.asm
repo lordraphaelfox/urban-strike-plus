@@ -18,7 +18,27 @@ NP_POR_VOLTA    equ 80              ; a tabela NP_VOLTA é múltipla disto; v_np
 
         hookjmp $B1B0, NpCria, 6            ; cria objeto do slot: move.l a0,-(sp) / move.l a2,-(sp) / movea.l (a2),a0
 
+        hookjmp $F136, NpMorte, 10          ; efeito de uma reserva: bsr $EFE8 / movea.l a5,a2 / beq $F1DA
+
         novo
+
+; O jogo reserva uma só animação de morte de soldado comum; quem morre enquanto ela está em
+; uso some sem animação. No NEW+ isso é frequente: cria uma avulsa, como já é a do soldado M.
+NP_MORTE_HEAP   equ 1024/32         ; memória que tem de estar livre
+NpMorte:
+        jsr     ($EFE8).l
+        movea.l a5,a2
+        beq     .vazia
+        jmp     ($F140).l
+.vazia: cmpa.l  #$FF4F48,a6
+        bne     .nao
+        bsr     NpJogo
+        bne     .nao
+        cmpi.l  #NP_MORTE_HEAP,($FF4986).l
+        blo     .nao
+        movea.l #$19D516,a1                 ; o mesmo objeto da reserva (tabela em $1A2956)
+        jmp     ($F160).l
+.nao:   jmp     ($F1DA).l
 
 ; Z = NEW+ em jogo (o descritor da fase é o dele).
 NpJogo: cmpi.l  #NP_BASE,($FF4542).l

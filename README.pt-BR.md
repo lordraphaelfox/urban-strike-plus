@@ -2,7 +2,7 @@
 
 [English](README.md) | **Português**
 
-Mod do Urban Strike de Mega Drive com 2 jogadores, widescreen, save e uma campanha com mais inimigos. Versão 0.9.2 beta.
+Mod do Urban Strike de Mega Drive com 2 jogadores, widescreen, save e uma campanha com mais inimigos. Versão 0.9.3 beta.
 
 ![Abertura do jogo com o PLUS ao lado de STRIKE](imagens/abertura.png)
 

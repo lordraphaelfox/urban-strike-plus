@@ -154,3 +154,11 @@ O `teste_guincho` achava uma carga com sementes fixas; a mira do P2 mudou de lim
 as partidas tomaram outro rumo e ele falhou sem haver defeito. Use o acaso uma vez
 para descobrir **onde** o estado acontece e, no teste, leve o jogo direto até lá
 pela RAM (de vários minutos para 1 s).
+
+## Defeito que só acontece com o jogador: capturar a RAM do emulador dele
+
+Com o jogo aberto (mesmo pausado), dá para ler a memória do núcleo no processo do RetroArch, achar a RAM do 68000 e gravá-la
+na bancada (`md.write`, até a RAM do mod) na mesma fase. O mapa corrompido do NEW+, que horas de tentativa não reproduziam,
+apareceu em segundos; depois foi só tirar um item por vez das listas do jogo até o defeito sumir.
+
+Ao copiar um registro do jogo para outro lugar da ROM, ver se algum código lê **antes** dele (deslocamento negativo).
