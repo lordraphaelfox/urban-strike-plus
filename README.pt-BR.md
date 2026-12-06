@@ -122,7 +122,7 @@ Eu não sou programador. Este mod é um experimento para aprender a usar IA, e v
 
 Quem escreveu o código foi o Claude, pelo Claude Code. Eu decidi o que o jogo devia ser, joguei e disse o que estava errado.
 
-O episódio 56 do podcast [Primeira Fase](https://www.youtube.com/channel/UCKn3Cl7ErKVC5BNXsdqEW_w) é sobre este mod e sai em breve no canal. Assista para ver como ficou.
+O [episódio 56](https://www.youtube.com/watch?v=panSL1LeIsY) do podcast [Primeira Fase](https://www.youtube.com/channel/UCKn3Cl7ErKVC5BNXsdqEW_w) é sobre este mod. Assista para ver como ficou.
 
 ### Os números
 

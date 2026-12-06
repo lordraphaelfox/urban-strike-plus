@@ -122,7 +122,7 @@ I'm not a programmer. This mod is an experiment to learn how to use AI, and I'm 
 
 Claude wrote the code, through Claude Code. I decided what the game should be, played it and said what was wrong.
 
-Episode 56 of the [Primeira Fase](https://www.youtube.com/channel/UCKn3Cl7ErKVC5BNXsdqEW_w) podcast (in Portuguese) is about this mod and comes out soon on the channel. Watch it to see how it turned out.
+[Episode 56](https://www.youtube.com/watch?v=panSL1LeIsY) of the [Primeira Fase](https://www.youtube.com/channel/UCKn3Cl7ErKVC5BNXsdqEW_w) podcast (in Portuguese) is about this mod. Watch it to see how it turned out.
 
 ### The numbers
 
