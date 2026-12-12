@@ -10,6 +10,8 @@ A mod for Urban Strike on the Mega Drive / Genesis, with 2 players, widescreen, 
 
 The file is 25 KB and holds only the changes. To play, you need your own Urban Strike ROM.
 
+My second mod, [Zero Tolerance Plus](https://github.com/lordraphaelfox/zero-tolerance-plus), adds split-screen co-op and widescreen to Zero Tolerance.
+
 - [What changes](#what-changes)
 - [How to apply the mod](#how-to-apply-the-mod)
 - [How to play](#how-to-play)

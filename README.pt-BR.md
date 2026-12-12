@@ -10,6 +10,8 @@ Mod do Urban Strike de Mega Drive com 2 jogadores, widescreen, save e uma campan
 
 O arquivo tem 25 KB e traz só as mudanças. Para jogar você precisa da sua própria ROM do Urban Strike.
 
+O meu segundo mod, o [Zero Tolerance Plus](https://github.com/lordraphaelfox/zero-tolerance-plus), põe co-op em tela dividida e widescreen no Zero Tolerance.
+
 - [O que muda](#o-que-muda)
 - [Como aplicar o mod](#como-aplicar-o-mod)
 - [Como jogar](#como-jogar)
